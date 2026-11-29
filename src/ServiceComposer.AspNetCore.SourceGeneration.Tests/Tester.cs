@@ -200,6 +200,134 @@ public class Tester
         Assert.Empty(outputCompilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error));
     }
 
+    [Fact]
+    public void Bound_properties_that_cant_be_set_are_errors_reported_once_per_property()
+    {
+        const string source = """
+            using System.Threading.Tasks;
+            using Microsoft.AspNetCore.Mvc;
+            using ServiceComposer.AspNetCore;
+
+            namespace Sample;
+
+            [CompositionHandler]
+            class ItemsCompositionHandler
+            {
+                [FromQuery] public int InitOnly { get; init; }
+                [FromQuery] public int PrivateSetter { get; private set; }
+                [FromQuery] public int GetterOnly => 0;
+                [FromQuery] public static int Static { get; set; }
+
+                [HttpGet("/items/{id}")]
+                public Task Get(int id) => Task.CompletedTask;
+
+                [HttpGet("/items")]
+                public Task List() => Task.CompletedTask;
+            }
+            """;
+
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new CompositionHandlerWrapperGenerator());
+        driver = driver.RunGeneratorsAndUpdateCompilation(CreateCompilation(source), out var outputCompilation, out var diagnostics);
+
+        // Two handler methods, one error per property
+        Assert.Equal(4, diagnostics.Length);
+        Assert.All(diagnostics, d => Assert.Equal("SC006", d.Id));
+        Assert.All(diagnostics, d => Assert.Equal(DiagnosticSeverity.Error, d.Severity));
+        Assert.Equal(["GetterOnly", "InitOnly", "PrivateSetter", "Static"],
+            diagnostics.Select(d => new[] { "GetterOnly", "InitOnly", "PrivateSetter", "Static" }.Single(name => d.GetMessage().Contains($"the {name} property"))).Order());
+        Assert.All(driver.GetRunResult().GeneratedTrees, tree => Assert.DoesNotContain("BindFromQuery", tree.ToString()));
+        Assert.Empty(outputCompilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error));
+    }
+
+    [Fact]
+    public void A_property_and_a_parameter_binding_the_same_value_with_different_types_are_an_error()
+    {
+        const string source = """
+            using System.Threading.Tasks;
+            using Microsoft.AspNetCore.Mvc;
+            using ServiceComposer.AspNetCore;
+
+            namespace Sample;
+
+            public class Item { }
+            public class OtherItem { }
+
+            [CompositionHandler]
+            class ItemsCompositionHandler
+            {
+                [FromQuery] public int Page { get; set; }
+                [FromBody] public Item Item { get; set; } = null!;
+
+                [HttpPost("/items")]
+                public Task Post([FromQuery(Name = "Page")] string page, [FromBody] OtherItem other) => Task.CompletedTask;
+            }
+            """;
+
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new CompositionHandlerWrapperGenerator());
+        driver = driver.RunGeneratorsAndUpdateCompilation(CreateCompilation(source), out _, out var diagnostics);
+
+        Assert.Equal(2, diagnostics.Length);
+        Assert.All(diagnostics, d => Assert.Equal("SC007", d.Id));
+        Assert.Contains(diagnostics, d => d.GetMessage().Contains("'Page' from Query"));
+        Assert.Contains(diagnostics, d => d.GetMessage().Contains("the request body"));
+    }
+
+    [Fact]
+    public void A_property_and_a_parameter_binding_the_same_value_with_the_same_type_share_the_binding()
+    {
+        const string source = """
+            using System.Threading.Tasks;
+            using Microsoft.AspNetCore.Mvc;
+            using ServiceComposer.AspNetCore;
+
+            namespace Sample;
+
+            [CompositionHandler]
+            class ItemsCompositionHandler
+            {
+                [FromQuery(Name = "page")] public int? Page { get; set; }
+
+                [HttpGet("/items")]
+                public Task List(int? page) => Task.CompletedTask;
+            }
+            """;
+
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new CompositionHandlerWrapperGenerator());
+        driver = driver.RunGeneratorsAndUpdateCompilation(CreateCompilation(source), out var outputCompilation, out var diagnostics);
+
+        Assert.Empty(diagnostics);
+        Assert.Empty(outputCompilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error));
+    }
+
+    [Fact]
+    public void Model_binding_attributes_on_request_context_properties_are_errors()
+    {
+        const string source = """
+            using System.Threading.Tasks;
+            using Microsoft.AspNetCore.Http;
+            using Microsoft.AspNetCore.Mvc;
+            using ServiceComposer.AspNetCore;
+
+            namespace Sample;
+
+            [CompositionHandler]
+            class ItemsCompositionHandler
+            {
+                [FromServices] public HttpRequest Request { get; set; } = null!;
+
+                [HttpGet("/items")]
+                public Task List() => Task.CompletedTask;
+            }
+            """;
+
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new CompositionHandlerWrapperGenerator());
+        driver = driver.RunGeneratorsAndUpdateCompilation(CreateCompilation(source), out _, out var diagnostics);
+
+        var error = Assert.Single(diagnostics);
+        Assert.Equal("SC005", error.Id);
+        Assert.Contains("the Request property", error.GetMessage());
+    }
+
     static string ReadComponentsProvidersTestFile(string fileName) =>
         File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(), "TestFiles.ComponentsProviders", fileName));
 
