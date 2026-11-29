@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System;
 using System.Collections.Generic;
 using Microsoft.Extensions.Configuration;
@@ -17,5 +18,5 @@ sealed class GathererFactoryRegistry
         }
     }
 
-    public bool TryGet(string type, out Func<IConfigurationSection, IServiceProvider, IGatherer> factory) => _factories.TryGetValue(type, out factory);
+    public bool TryGet(string type, [MaybeNullWhen(false)] out Func<IConfigurationSection, IServiceProvider, IGatherer> factory) => _factories.TryGetValue(type, out factory);
 }

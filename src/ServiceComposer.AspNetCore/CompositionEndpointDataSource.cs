@@ -15,7 +15,7 @@ namespace ServiceComposer.AspNetCore
         readonly List<Action<EndpointBuilder>> conventions = [];
         readonly List<CompositionEndpointBuilder> _endpointBuilders = [];
         readonly List<Action> deferredMappings = [];
-        IReadOnlyList<Endpoint> cachedEndpoints;
+        IReadOnlyList<Endpoint>? cachedEndpoints;
 
         public void AddEndpointBuilder(CompositionEndpointBuilder endpointBuilder)
         {

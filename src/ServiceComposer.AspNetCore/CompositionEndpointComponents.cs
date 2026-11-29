@@ -85,17 +85,17 @@ namespace ServiceComposer.AspNetCore
             if (typeof(ICompositionRequestsHandler).IsAssignableFrom(componentType))
             {
                 return new CompositionComponent(componentType, componentType, CompositionComponentKind.RequestsHandler,
-                    componentType.GetMethod(nameof(ICompositionRequestsHandler.Handle)));
+                    componentType.GetMethod(nameof(ICompositionRequestsHandler.Handle))!);
             }
 
             if (typeof(ICompositionEventsSubscriber).IsAssignableFrom(componentType))
             {
                 return new CompositionComponent(componentType, componentType, CompositionComponentKind.EventsSubscriber,
-                    componentType.GetMethod(nameof(ICompositionEventsSubscriber.Subscribe)));
+                    componentType.GetMethod(nameof(ICompositionEventsSubscriber.Subscribe))!);
             }
 
             return new CompositionComponent(componentType, componentType, CompositionComponentKind.ViewModelFactory,
-                componentType.GetMethod(nameof(IEndpointScopedViewModelFactory.CreateViewModel)));
+                componentType.GetMethod(nameof(IEndpointScopedViewModelFactory.CreateViewModel))!);
         }
 
         // Overloads of a contract-less handler's method are told apart by their routes, which the generated
@@ -111,11 +111,11 @@ namespace ServiceComposer.AspNetCore
                 return candidates[0];
             }
 
-            var routes = Routes(componentType.GetMethod(nameof(ICompositionRequestsHandler.Handle)));
+            var routes = Routes(componentType.GetMethod(nameof(ICompositionRequestsHandler.Handle))!);
             return candidates.Single(method => Routes(method).SetEquals(routes));
         }
 
-        static HashSet<(string, string)> Routes(MethodInfo method) =>
+        static HashSet<(string, string?)> Routes(MethodInfo method) =>
             method.GetCustomAttributes<HttpMethodAttribute>(inherit: true)
                 .SelectMany(attribute => attribute.HttpMethods.Select(httpMethod => (httpMethod, attribute.Template)))
                 .ToHashSet();

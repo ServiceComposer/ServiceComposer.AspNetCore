@@ -37,7 +37,7 @@ namespace ServiceComposer.AspNetCore
         /// Binds the models of the composition handlers matching the route of the current
         /// controller action, or returns <c>null</c> if no handler matches.
         /// </summary>
-        public static async Task<BoundHandlers> TryBind(HttpContext context)
+        public static async Task<BoundHandlers?> TryBind(HttpContext context)
         {
             if (context.GetEndpoint() is not RouteEndpoint endpoint)
             {
@@ -69,7 +69,7 @@ namespace ServiceComposer.AspNetCore
         /// <summary>
         /// Runs the bound composition handlers, returning the composed view model.
         /// </summary>
-        public static async Task<object> Compose(HttpContext context, BoundHandlers boundHandlers, object controllerModel, ILogger logger)
+        public static async Task<object?> Compose(HttpContext context, BoundHandlers boundHandlers, object? controllerModel, ILogger logger)
         {
             var requestId = context.EnsureRequestIdIsSetup();
             var compositionContext = new CompositionContext
@@ -102,7 +102,7 @@ namespace ServiceComposer.AspNetCore
         /// action set on it, if any. Results that can't carry a model, e.g. redirects, are composed,
         /// and the composed view model is discarded.
         /// </summary>
-        public static bool CanCarryViewModel(IActionResult result, out object controllerModel)
+        public static bool CanCarryViewModel(IActionResult result, out object? controllerModel)
         {
             switch (result)
             {
@@ -125,7 +125,7 @@ namespace ServiceComposer.AspNetCore
         /// Sets the composed view model on the action result. When the action set a model,
         /// the handlers composed into it, so it's already the composed view model.
         /// </summary>
-        public static void SetViewModel(IActionResult result, object viewModel)
+        public static void SetViewModel(IActionResult result, object? viewModel)
         {
             switch (result)
             {

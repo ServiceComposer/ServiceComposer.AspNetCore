@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -78,12 +79,12 @@ namespace ServiceComposer.AspNetCore
             if (HandlesMethod(HttpMethods.Get))
             {
                 componentsGroups = componentsGroups.Concat(
-                    SelectComponentsGroupedByTemplate<HttpGetAttribute>(compositionMetadataRegistry, useCaseInsensitiveRouteMatching, logger: null));
+                    SelectComponentsGroupedByTemplate<HttpGetAttribute>(compositionMetadataRegistry, useCaseInsensitiveRouteMatching, NullLogger.Instance));
             }
             if (HandlesMethod(HttpMethods.Post))
             {
                 componentsGroups = componentsGroups.Concat(
-                    SelectComponentsGroupedByTemplate<HttpPostAttribute>(compositionMetadataRegistry, useCaseInsensitiveRouteMatching, logger: null));
+                    SelectComponentsGroupedByTemplate<HttpPostAttribute>(compositionMetadataRegistry, useCaseInsensitiveRouteMatching, NullLogger.Instance));
             }
 
             var components = componentsGroups
@@ -111,7 +112,7 @@ namespace ServiceComposer.AspNetCore
                     .ToList();
                 if (endpointBuilder.Metadata.OfType<IAllowAnonymous>().Any())
                 {
-                    allowingAnonymous.Add(endpointBuilder.DisplayName);
+                    allowingAnonymous.Add(endpointBuilder.DisplayName ?? endpointBuilder.ToString()!);
                     foreach (var allowAnonymous in endpointBuilder.Metadata.OfType<IAllowAnonymous>().ToArray())
                     {
                         endpointBuilder.Metadata.Remove(allowAnonymous);
@@ -120,7 +121,7 @@ namespace ServiceComposer.AspNetCore
 
                 if (endpointRequiresAuthorization)
                 {
-                    componentsRequiringAuthorization.Insert(0, endpointBuilder.DisplayName);
+                    componentsRequiringAuthorization.Insert(0, endpointBuilder.DisplayName ?? endpointBuilder.ToString()!);
                 }
 
                 if (allowingAnonymous.Count > 0)
@@ -158,7 +159,7 @@ namespace ServiceComposer.AspNetCore
                 .Where(dataSource => dataSource is not CompositionEndpointDataSource)
                 .SelectMany(dataSource => dataSource.Endpoints)
                 .Select(endpoint => endpoint.Metadata.GetMetadata<CompositionOverControllersMetadata>())
-                .Where(metadata => metadata != null)
+                .OfType<CompositionOverControllersMetadata>()
                 .Select(metadata => metadata.UseCaseInsensitiveRouteMatching)
                 .Distinct()
                 .ToList();

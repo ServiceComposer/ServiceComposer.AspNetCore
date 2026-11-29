@@ -36,7 +36,7 @@ namespace ServiceComposer.AspNetCore
 
         readonly List<Func<string, FilterResults>> assemblyFilters = [];
 
-        internal IEnumerable<Assembly> Scan(ILogger logger = null)
+        internal IEnumerable<Assembly> Scan(ILogger? logger = null)
         {
             var assemblies = new Dictionary<string, Assembly>();
 
@@ -81,7 +81,7 @@ namespace ServiceComposer.AspNetCore
                 }
             }
 
-            var platformAssembliesString = (string)AppDomain.CurrentDomain.GetData("TRUSTED_PLATFORM_ASSEMBLIES");
+            var platformAssembliesString = (string?)AppDomain.CurrentDomain.GetData("TRUSTED_PLATFORM_ASSEMBLIES");
             if (platformAssembliesString != null)
             {
                 var platformAssembliesFullPaths = platformAssembliesString

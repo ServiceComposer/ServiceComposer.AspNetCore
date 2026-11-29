@@ -26,12 +26,12 @@ namespace ServiceComposer.AspNetCore
         readonly RoutePattern routePattern;
         readonly ResponseCasing? explicitResponseCasing;
         // Derived from the application's minimal APIs JSON options on the first request
-        JsonSerializerOptions httpJsonSerializerOptions;
-        JsonSerializerOptions pascalCaseSerializerOptions;
-        JsonSerializerOptions camelCaseSerializerOptions;
+        JsonSerializerOptions? httpJsonSerializerOptions;
+        JsonSerializerOptions? pascalCaseSerializerOptions;
+        JsonSerializerOptions? camelCaseSerializerOptions;
         readonly Type[] componentsTypes;
         readonly bool useOutputFormatters;
-        EndpointFilterDelegate cachedPipeline;
+        EndpointFilterDelegate? cachedPipeline;
 
         public int Order { get; }
         public IList<(Type ComponentType, IList<object> Metadata)> ComponentsMetadata { get; } = new List<(Type ComponentType, IList<object> Metadata)>();
@@ -73,7 +73,7 @@ namespace ServiceComposer.AspNetCore
                         break;
                     default:
                         var logger = context.RequestServices.GetService<ILogger<CompositionEndpointBuilder>>();
-                        logger?.LogWarning("Unsupported Accept-Casing header value {RequestedCasing}. Supported values are 'casing/pascal' and 'casing/camel'.", (string)requestedCasing);
+                        logger?.LogWarning("Unsupported Accept-Casing header value {RequestedCasing}. Supported values are 'casing/pascal' and 'casing/camel'.", requestedCasing.ToString());
                         throw new NotSupportedException(
                             $"Requested casing ({requestedCasing}) is not supported, " +
                             $"supported values are: 'casing/pascal' or 'casing/camel'.");
@@ -112,7 +112,7 @@ namespace ServiceComposer.AspNetCore
                    ?? new JsonSerializerOptions(JsonSerializerDefaults.Web);
         }
 
-        static JsonSerializerOptions WithNamingPolicy(JsonSerializerOptions source, JsonNamingPolicy namingPolicy)
+        static JsonSerializerOptions WithNamingPolicy(JsonSerializerOptions source, JsonNamingPolicy? namingPolicy)
         {
             return new JsonSerializerOptions(source)
             {
@@ -184,7 +184,7 @@ namespace ServiceComposer.AspNetCore
                 //   source-generated to use the the most appropriate filter
                 //   invocation context based on the number of arguments to bind
                 EndpointFilterInvocationContext invocationContext = new DefaultEndpointFilterInvocationContext(context, flatArguments);
-                object viewModel;
+                object? viewModel;
                 try
                 {
                     viewModel = await pipeline(invocationContext);
@@ -205,7 +205,7 @@ namespace ServiceComposer.AspNetCore
                                                             $"Enable output formatters by setting to true the {nameof(ResponseSerializationOptions.UseOutputFormatters)} " +
                                                             $"configuration property of the {nameof(ResponseSerializationOptions)} instance.");
                         case true when containsActionResult:
-                            await context.ExecuteResultAsync(context.Items[HttpRequestExtensions.ComposedActionResultKey] as IActionResult);
+                            await context.ExecuteResultAsync((IActionResult)context.Items[HttpRequestExtensions.ComposedActionResultKey]!);
                             break;
                         case true:
                             await context.WriteModelAsync(viewModel);

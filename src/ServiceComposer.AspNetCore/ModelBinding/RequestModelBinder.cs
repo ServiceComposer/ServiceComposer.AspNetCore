@@ -22,19 +22,19 @@ namespace ServiceComposer.AspNetCore
             this.mvcOptions = mvcOptions;
         }
 
-        public async Task<(T Model, bool IsModelSet, ModelStateDictionary ModelState)> TryBind<T>(HttpRequest request)
+        public async Task<(T? Model, bool IsModelSet, ModelStateDictionary ModelState)> TryBind<T>(HttpRequest request)
         {
             var modelType = typeof(T);
             var bindingResult = await TryBind(modelType, request);
 
-            return ((T)bindingResult.Model, bindingResult.IsModelSet, bindingResult.ModelState);
+            return ((T?)bindingResult.Model, bindingResult.IsModelSet, bindingResult.ModelState);
         }
 
-        internal async Task<(object Model, bool IsModelSet, ModelStateDictionary ModelState)> TryBind(
+        internal async Task<(object? Model, bool IsModelSet, ModelStateDictionary ModelState)> TryBind(
             Type modelType,
             HttpRequest request,
             string modelName = "",
-            BindingSource bindingSource = null)
+            BindingSource? bindingSource = null)
         {
             //always rewind the stream; otherwise,
             //if multiple handlers concurrently bind
