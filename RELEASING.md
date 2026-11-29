@@ -18,6 +18,15 @@ dotnet build src/ServiceComposer.AspNetCore/ServiceComposer.AspNetCore.csproj -t
 
 Versions released before this process was adopted were tagged on `master` and may have no release branch. To patch one, create `release-X.Y` from its `X.Y.0` tag.
 
+## Supported versions
+
+Two release branches are supported at a time:
+
+- the latest minor of the current major, e.g. `release-6.1`, which gets new features and fixes;
+- the latest minor of the previous major, e.g. `release-5.3`, which only gets fixes.
+
+When a new minor ships, the previous minor of the same major stops being supported. When a new major ships, the major two versions back does: when 7.0.0 ships, 5.3 does, and 6.x becomes the previous major. Delete the release branches that are no longer supported, so that nothing gets backported to them by mistake. Their tags stay, so if one ever needs a patch, recreate `release-X.Y` from its latest tag.
+
 ## Where changes go
 
 1. Every change goes to `master` first, through a pull request.
@@ -45,6 +54,7 @@ To start stabilizing major `X` (for example, the first `X.0.0-beta.1`):
 2. Create `release-X.0` from `master` and push it.
 3. Open a pull request on `master` that sets `MinVerMinimumMajorMinor` to `X+1`, so `master` moves on to the next major.
 4. Tag the first pre-release on `release-X.0`, as described below.
+5. Once `X.0.0` is released, delete the release branches of major `X-2`, which is no longer [supported](#supported-versions).
 
 Don't change `MinVerMinimumMajorMinor` on `master` to get a release out of it: releases come from the release branch.
 
@@ -55,6 +65,7 @@ To start a new minor of a major that's already branched:
 1. Create `release-X.Y` from the previous minor's release branch and push it.
 2. Open a pull request on `release-X.Y` that sets `MinVerMinimumMajorMinor` to `X.Y`. Until the first `X.Y` tag, the latest tag reachable from the branch belongs to the previous minor, so untagged builds would otherwise be versioned as a patch of it.
 3. Backport what it should ship, as described above.
+4. Once `X.Y.0` is released, delete the previous minor's release branch, `release-X.(Y-1)`, which is no longer [supported](#supported-versions).
 
 ## Obsoleting public APIs
 
