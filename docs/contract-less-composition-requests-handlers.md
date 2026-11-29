@@ -129,6 +129,8 @@ class SampleCompositionHandlerWithServices_SampleMethod_int_id_IMyService_myServ
 
 ### Request context parameters
 
+_Available starting with v6.1.0_
+
 Handler methods can take parameters of the following types, recognized by type, with no attribute. They get the current request's values, and aren't model bound:
 
 | Type | Value |
