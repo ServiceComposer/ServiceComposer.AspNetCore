@@ -166,6 +166,40 @@ public class Tester
         Assert.Empty(outputCompilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error));
     }
 
+    [Fact]
+    public void Model_binding_attributes_on_request_context_parameters_are_errors()
+    {
+        const string source = """
+            using System.Threading;
+            using System.Threading.Tasks;
+            using Microsoft.AspNetCore.Mvc;
+            using ServiceComposer.AspNetCore;
+
+            namespace Sample;
+
+            [CompositionHandler]
+            class ItemsCompositionHandler
+            {
+                [HttpGet("/items/{id}")]
+                public Task Get(int id, [FromQuery] CancellationToken cancellationToken) => Task.CompletedTask;
+            }
+            """;
+
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new CompositionHandlerWrapperGenerator());
+        driver = driver.RunGeneratorsAndUpdateCompilation(CreateCompilation(source), out var outputCompilation, out var diagnostics);
+
+        var error = Assert.Single(diagnostics);
+        Assert.Equal("SC005", error.Id);
+        Assert.Equal(DiagnosticSeverity.Error, error.Severity);
+        Assert.Contains("cancellationToken", error.GetMessage());
+
+        // The wrapper is generated anyway, passing the request's token, not to add more errors
+        var generatedSource = driver.GetRunResult().GeneratedTrees[0].ToString();
+        Assert.Contains("request.HttpContext.RequestAborted", generatedSource);
+        Assert.DoesNotContain("BindFromQuery", generatedSource);
+        Assert.Empty(outputCompilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error));
+    }
+
     static string ReadComponentsProvidersTestFile(string fileName) =>
         File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(), "TestFiles.ComponentsProviders", fileName));
 
