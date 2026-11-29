@@ -71,6 +71,10 @@ By leveraging ASP.NET Core Endpoints, ServiceComposer automatically supports aut
 
 Endpoint filters allow intercepting all incoming HTTP requests before they reach the composition stage. For more information, refer to the [endpoint filters documentation](endpoint-filters.md).
 
+### Output caching
+
+Composition endpoints support ASP.NET Core output caching, so that responses served from the cache skip composition. For more information, including how to evict cached responses when data changes and notify clients, refer to the [output caching](output-caching.md) section.
+
 ### Composition requests filters
 
 Composition request filters allow intercepting the invocation of specific composition handlers. For more information, refer to the [Composition requests filters documentation](composition-filters.md).
