@@ -13,7 +13,7 @@ namespace Snippets.ModelBinding
         {
             var requestModel = await request.Bind<RequestModel>();
             var body = requestModel.Body;
-            var aString = body.AString;
+            var aString = body?.AString;
             var id = requestModel.Id;
 
             //use values as needed

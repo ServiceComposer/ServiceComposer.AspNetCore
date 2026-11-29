@@ -41,7 +41,7 @@ public class SalesHandler : ICompositionRequestsHandler
 
         var vm = request.GetComposedResponseModel();
         vm.ProductPrice = await db.GetProductPriceAsync(
-            request.RouteValues["id"].ToString());
+            (string)request.RouteValues["id"]!);
     }
 }
 ```

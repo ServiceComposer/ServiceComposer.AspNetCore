@@ -88,8 +88,8 @@ namespace ServiceComposer.AspNetCore.Tests
             var responseString = await response.Content.ReadAsStringAsync();
             var responseObj = JObject.Parse(responseString);
 
-            Assert.Equal("sample", responseObj?.SelectToken("AString")?.Value<string>());
-            Assert.Equal("sample", responseObj?.SelectToken("AnotherString")?.Value<string>());
+            Assert.Equal("sample", responseObj.SelectToken("AString")?.Value<string>());
+            Assert.Equal("sample", responseObj.SelectToken("AnotherString")?.Value<string>());
             Assert.False(responseObj.ContainsKey("ThisShouldNeverBeAppended"));
         }
     }

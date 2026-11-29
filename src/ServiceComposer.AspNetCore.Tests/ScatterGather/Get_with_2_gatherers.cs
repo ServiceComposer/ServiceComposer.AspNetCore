@@ -101,7 +101,7 @@ public class Get_with_2_gatherers
 
         var responseString = await response.Content.ReadAsStringAsync();
         var responseArray = JsonNode.Parse(responseString)!.AsArray();
-        var responseArrayAsJsonStrings = new HashSet<string>(responseArray.Select(n => n.ToJsonString()));
+        var responseArrayAsJsonStrings = new HashSet<string>(responseArray.Select(n => n!.ToJsonString()));
 
         var expectedArray = JsonNode.Parse(JsonSerializer.Serialize(new[]
         {
@@ -111,7 +111,7 @@ public class Get_with_2_gatherers
         {
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase
         }))!.AsArray();
-        var expectedArrayAsJsonStrings = new HashSet<string>(expectedArray.Select(n => n.ToJsonString()));
+        var expectedArrayAsJsonStrings = new HashSet<string>(expectedArray.Select(n => n!.ToJsonString()));
 
         Assert.Equal(2, responseArray.Count);
         Assert.Equivalent(expectedArrayAsJsonStrings, responseArrayAsJsonStrings);

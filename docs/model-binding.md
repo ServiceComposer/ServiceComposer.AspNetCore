@@ -38,7 +38,7 @@ Something similar applies to getting data from the route, or from the query stri
 public Task Handle(HttpRequest request)
 {
     var routeData = request.HttpContext.GetRouteData();
-    var id = int.Parse(routeData.Values["id"].ToString());
+    var id = int.Parse((string)routeData.Values["id"]!);
 
     //use the id value as needed
 
@@ -72,7 +72,7 @@ The first step is to define the models, for example, in the above sample, the bo
 ```cs
 class BodyModel
 {
-    public string AString { get; set; }
+    public string? AString { get; set; }
 }
 ```
 <sup><a href='/src/Snippets/ModelBinding/BodyModel.cs#L3-L8' title='Snippet source file'>snippet source</a> | <a href='#snippet-model-binding-model' title='Start of snippet'>anchor</a></sup>
@@ -88,7 +88,7 @@ Once we have a model for the body, a model representing the incoming request is 
 class RequestModel
 {
     [FromRoute(Name = "id")] public int Id { get; set; }
-    [FromBody] public BodyModel Body { get; set; }
+    [FromBody] public BodyModel? Body { get; set; }
 }
 ```
 <sup><a href='/src/Snippets/ModelBinding/RequestModel.cs#L5-L11' title='Snippet source file'>snippet source</a> | <a href='#snippet-model-binding-request' title='Start of snippet'>anchor</a></sup>
@@ -106,7 +106,7 @@ public async Task Handle(HttpRequest request)
 {
     var requestModel = await request.Bind<RequestModel>();
     var body = requestModel.Body;
-    var aString = body.AString;
+    var aString = body?.AString;
     var id = requestModel.Id;
 
     //use values as needed

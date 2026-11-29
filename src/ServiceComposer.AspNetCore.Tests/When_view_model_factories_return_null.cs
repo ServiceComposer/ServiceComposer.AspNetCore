@@ -20,7 +20,7 @@ namespace ServiceComposer.AspNetCore.Tests
     {
         public class SourceViewModel
         {
-            public string Source { get; set; }
+            public string? Source { get; set; }
         }
 
         class TestHandler : ICompositionRequestsHandler
@@ -41,7 +41,7 @@ namespace ServiceComposer.AspNetCore.Tests
         class NullEndpointScopedFactory : IEndpointScopedViewModelFactory
         {
             [HttpGet("/sample/{id}")]
-            public object CreateViewModel(HttpContext httpContext, ICompositionContext compositionContext) => null;
+            public object? CreateViewModel(HttpContext httpContext, ICompositionContext compositionContext) => null;
         }
 
         class GlobalFactory : IViewModelFactory
@@ -52,10 +52,10 @@ namespace ServiceComposer.AspNetCore.Tests
 
         class NullGlobalFactory : IViewModelFactory
         {
-            public object CreateViewModel(HttpContext httpContext, ICompositionContext compositionContext) => null;
+            public object? CreateViewModel(HttpContext httpContext, ICompositionContext compositionContext) => null;
         }
 
-        static async Task<string> GetSource(Action<ViewModelCompositionOptions> registerFactories, ILoggerFactory loggerFactory = null)
+        static async Task<string?> GetSource(Action<ViewModelCompositionOptions> registerFactories, ILoggerFactory? loggerFactory = null)
         {
             var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (

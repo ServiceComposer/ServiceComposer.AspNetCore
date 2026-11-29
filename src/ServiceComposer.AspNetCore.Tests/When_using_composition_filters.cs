@@ -18,9 +18,9 @@ namespace ServiceComposer.AspNetCore.Tests
         public class CompositionFiltersController : ControllerBase
         {
             [HttpGet("{id}")]
-            public Task<object> Get(int id)
+            public Task<object?> Get(int id)
             {
-                return Task.FromResult((object)null);
+                return Task.FromResult<object?>(null);
             }
         }
     }

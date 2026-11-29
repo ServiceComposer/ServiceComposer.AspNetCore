@@ -167,7 +167,7 @@ namespace ServiceComposer.AspNetCore.Tests
                         options.ResponseSerialization.UseCustomJsonSerializerSettings(request =>
                         {
                             invokedUseCustomJsonSerializerSettings = true;
-                            return null;
+                            return null!;
                         });
                     });
                     services.AddRouting();

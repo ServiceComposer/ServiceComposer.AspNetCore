@@ -32,7 +32,7 @@ namespace Snippets.ModelBinding
         public Task Handle(HttpRequest request)
         {
             var routeData = request.HttpContext.GetRouteData();
-            var id = int.Parse(routeData.Values["id"].ToString());
+            var id = int.Parse((string)routeData.Values["id"]!);
 
             //use the id value as needed
 

@@ -176,8 +176,8 @@ The gatherers, model, and aggregator:
 ```cs
 public class SampleItem
 {
-    public string Value { get; set; }
-    public string Source { get; set; }
+    public string? Value { get; set; }
+    public string? Source { get; set; }
 }
 
 public class JsonSourceGatherer() : Gatherer<SampleItem>("JsonSource")
@@ -489,7 +489,7 @@ builder.Services.AddScatterGather(config =>
 {
     config.AddGathererFactory(
         "StaticProductDetails",
-        (section, _) => new StaticProductDetails(section["Key"]));
+        (section, _) => new StaticProductDetails(section["Key"]!));
 });
 ```
 <sup><a href='/src/Snippets/ScatterGather/ConfigurationBasedSetup.cs#L102-L112' title='Snippet source file'>snippet source</a> | <a href='#snippet-scatter-gather-from-configuration-with-custom-type-services' title='Start of snippet'>anchor</a></sup>
@@ -569,8 +569,8 @@ builder.Services.AddScatterGather(config =>
     config.AddGathererFactory(
         "WithProperties",
         (section, _) => new GathererWithProperties(
-            section["Key"],
-            section["Category"],
+            section["Key"]!,
+            section["Category"]!,
             section.GetValue<int>("MaxItems")));
 });
 ```

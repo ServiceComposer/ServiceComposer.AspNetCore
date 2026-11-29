@@ -22,8 +22,8 @@ public class Get_with_output_formatters
     // A plain .NET type that both JSON and XML formatters can serialize
     public class SampleItem
     {
-        public string Value { get; set; }
-        public string Source { get; set; }
+        public string? Value { get; set; }
+        public string? Source { get; set; }
     }
 
     // An aggregator that knows the concrete item type, enabling XML serialization.
@@ -109,7 +109,7 @@ public class Get_with_output_formatters
     HttpClient BuildComposerClient(
         HttpClient downstreamClient,
         bool useOutputFormatters,
-        Type customAggregator = null)
+        Type? customAggregator = null)
     {
         return new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
         (

@@ -16,7 +16,7 @@ namespace ServiceComposer.AspNetCore.Tests
         public class LateConventionsController : ControllerBase
         {
             [HttpGet("{id}")]
-            public object Get(int id) => null;
+            public object? Get(int id) => null;
         }
     }
 
@@ -47,7 +47,7 @@ namespace ServiceComposer.AspNetCore.Tests
 
         const string MarkerHeader = "x-late-convention";
 
-        static ValueTask<object> MarkResponse(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
+        static ValueTask<object?> MarkResponse(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
         {
             context.HttpContext.Response.Headers[MarkerHeader] = "applied";
             return next(context);

@@ -6,7 +6,7 @@ namespace Snippets.EndpointFilters;
 // begin-snippet: sample-endpoint-filter
 class SampleEndpointFilter : IEndpointFilter
 {
-    public async ValueTask<object> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
+    public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
         // Do something meaningful prior to invoking the rest of the pipeline
         

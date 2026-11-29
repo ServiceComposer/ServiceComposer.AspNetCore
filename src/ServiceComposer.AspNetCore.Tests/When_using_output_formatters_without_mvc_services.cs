@@ -95,7 +95,7 @@ namespace ServiceComposer.AspNetCore.Tests
         [Fact]
         public void Mapping_scatter_gather_routes_from_configuration_throws()
         {
-            var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string>
+            var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["Routes:0:Template"] = "/items",
                 ["Routes:0:UseOutputFormatters"] = "true",

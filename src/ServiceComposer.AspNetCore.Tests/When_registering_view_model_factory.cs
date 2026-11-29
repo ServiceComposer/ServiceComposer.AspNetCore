@@ -14,7 +14,7 @@ namespace ServiceComposer.AspNetCore.Tests
     {
         class CustomViewModel
         {
-            public string AValue { get; set; }
+            public string? AValue { get; set; }
         }
 
         class TestGetHandler : ICompositionRequestsHandler

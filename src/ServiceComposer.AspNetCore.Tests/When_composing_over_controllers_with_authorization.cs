@@ -94,8 +94,8 @@ namespace ServiceComposer.AspNetCore.Tests
         const string AuthenticatedHeader = "X-Test-Authenticated";
 
         static HttpClient CreateClient(
-            ILoggerFactory loggerFactory = null,
-            Action<ControllerActionEndpointConventionBuilder> configureControllers = null) =>
+            ILoggerFactory? loggerFactory = null,
+            Action<ControllerActionEndpointConventionBuilder>? configureControllers = null) =>
             new SelfContainedWebApplicationFactoryWithWebHost<When_composing_over_controllers_with_authorization>
             (
                 configureServices: services =>
@@ -232,7 +232,7 @@ namespace ServiceComposer.AspNetCore.Tests
         [Fact]
         public async Task Conventions_see_the_components_composing_over_the_controller_endpoint()
         {
-            CompositionEndpointComponents seen = null;
+            CompositionEndpointComponents? seen = null;
             var client = CreateClient(configureControllers: controllers => controllers.Add(endpointBuilder =>
             {
                 if (endpointBuilder.DisplayName?.Contains(nameof(Controllers.AuthorizationOverControllersController.HandlerClassAuthorize)) == true)

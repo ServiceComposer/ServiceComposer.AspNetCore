@@ -22,7 +22,7 @@ namespace ServiceComposer.AspNetCore.Tests.CompositionHandlers
             public Task Handle()
             {
                 var buffer = Encoding.UTF8.GetBytes(expected_string_content);
-                httpContextAccessor.HttpContext.Request.SetActionResult(new FileStreamResult
+                httpContextAccessor.HttpContext!.Request.SetActionResult(new FileStreamResult
                 (
                     new MemoryStream(buffer),
                     "text/plain"

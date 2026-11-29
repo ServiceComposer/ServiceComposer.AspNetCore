@@ -126,7 +126,7 @@ class SampleCompositionHandlerWithServices_SampleMethod_int_id_IMyService_myServ
 }
 #pragma warning restore SC0001
 ```
-<sup><a href='/src/Snippets/Contractless.CompositionHandlers/SampleCompositionHandlerWithServices.cs#L25-L46' title='Snippet source file'>snippet source</a> | <a href='#snippet-contract-less-handler-from-services-generated' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/Snippets/Contractless.CompositionHandlers/SampleCompositionHandlerWithServices.cs#L27-L48' title='Snippet source file'>snippet source</a> | <a href='#snippet-contract-less-handler-from-services-generated' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 ### Request context parameters

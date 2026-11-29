@@ -30,7 +30,7 @@ namespace ServiceComposer.AspNetCore.Tests
                     {
                         options.TypesFilter = type =>
                         {
-                            if (type.Assembly.FullName.Contains("TestClassLibraryWithHandlers"))
+                            if (type.Assembly.FullName!.Contains("TestClassLibraryWithHandlers"))
                             {
                                 return true;
                             }
@@ -103,7 +103,7 @@ namespace ServiceComposer.AspNetCore.Tests
         [Fact]
         public void Should_not_register_duplicated_handlers()
         {
-            IServiceProvider container = null;
+            IServiceProvider? container = null;
             // Arrange
             var factory = new SelfContainedWebApplicationFactoryWithWebHost<When_assembly_scanning>
             (
@@ -113,7 +113,7 @@ namespace ServiceComposer.AspNetCore.Tests
                     {
                         options.TypesFilter = type =>
                         {
-                            if (type.Assembly.FullName.Contains("TestClassLibraryWithHandlers"))
+                            if (type.Assembly.FullName!.Contains("TestClassLibraryWithHandlers"))
                             {
                                 return true;
                             }
@@ -141,7 +141,7 @@ namespace ServiceComposer.AspNetCore.Tests
             );
             factory.CreateClient();
 
-            var handler = container.GetServices<SampleNeverInvokedHandler>()
+            var handler = container!.GetServices<SampleNeverInvokedHandler>()
                 .SingleOrDefault(svc => svc is SampleNeverInvokedHandler);
 
             Assert.NotNull(handler);
@@ -159,7 +159,7 @@ namespace ServiceComposer.AspNetCore.Tests
                     {
                         options.TypesFilter = type =>
                         {
-                            if (type.Assembly.FullName.Contains("TestClassLibraryWithHandlers"))
+                            if (type.Assembly.FullName!.Contains("TestClassLibraryWithHandlers"))
                             {
                                 return true;
                             }

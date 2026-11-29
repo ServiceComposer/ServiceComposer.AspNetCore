@@ -34,9 +34,9 @@ namespace ServiceComposer.AspNetCore.Tests
         }
 
         static async Task<JsonObject> Get(
-            Action<Microsoft.AspNetCore.Http.Json.JsonOptions> configureJsonOptions,
-            Action<ViewModelCompositionOptions> configureComposition = null,
-            string acceptCasing = null)
+            Action<Microsoft.AspNetCore.Http.Json.JsonOptions>? configureJsonOptions,
+            Action<ViewModelCompositionOptions>? configureComposition = null,
+            string? acceptCasing = null)
         {
             var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (

@@ -11,7 +11,7 @@ namespace Snippets.ViewModelFactory
         [HttpGet("/product/{id}")]
         public object CreateViewModel(HttpContext httpContext, ICompositionContext compositionContext)
         {
-            var productId = httpContext.GetRouteValue("id").ToString();
+            var productId = (string)httpContext.GetRouteValue("id")!;
             return new ProductViewModel()
             {
                 ProductId = productId

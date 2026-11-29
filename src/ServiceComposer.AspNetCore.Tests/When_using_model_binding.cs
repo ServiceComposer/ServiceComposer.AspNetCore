@@ -30,7 +30,7 @@ public class When_using_model_binding
             var (model, _, modelState) = await request.TryBind<BodyRequest<IntegerModel>>();
 
             var vm = request.GetComposedResponseModel();
-            vm.ANumber = model.Body.ANumber;
+            vm.ANumber = model!.Body.ANumber;
             vm.ANumberIsModelValid = modelState.IsValid;
         }
     }
@@ -39,7 +39,7 @@ public class When_using_model_binding
     {
         class StringModel
         {
-            public string AString { get; set; }
+            public string? AString { get; set; }
         }
 
         [HttpPost("/sample/{id}")]
@@ -48,7 +48,7 @@ public class When_using_model_binding
             var (model, _, modelState) = await request.TryBind<BodyRequest<StringModel>>();
 
             var vm = request.GetComposedResponseModel();
-            vm.AString = model.Body.AString;
+            vm.AString = model!.Body.AString;
             vm.AStringIsModelValid = modelState.IsValid;
         }
     }
@@ -109,12 +109,12 @@ public class When_using_model_binding
     {
         class DictionaryModel
         {
-            public Dictionary<int, Model> Items { get; set; }
+            public Dictionary<int, Model> Items { get; set; } = [];
         }
 
         class Model
         {
-            public string Value { get; set; }
+            public string? Value { get; set; }
         }
 
         [HttpPost("/sample/{id}")]

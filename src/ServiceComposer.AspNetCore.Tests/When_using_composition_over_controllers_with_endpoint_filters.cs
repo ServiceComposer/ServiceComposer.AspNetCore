@@ -18,14 +18,14 @@ namespace ServiceComposer.AspNetCore.Tests
         public class EndpointFiltersController : ControllerBase
         {
             [HttpGet("{id}")]
-            public object Get(int id)
+            public object? Get(int id)
             {
                 When_using_composition_over_controllers_with_endpoint_filters.Log(this, "action");
                 return null;
             }
 
             [HttpGet("bad-request/{id}")]
-            public object GetBadRequest(int id) => null;
+            public object? GetBadRequest(int id) => null;
         }
     }
 
@@ -36,7 +36,7 @@ namespace ServiceComposer.AspNetCore.Tests
 
         internal static void Log(ControllerBase controller, string entry) => Log(controller.HttpContext, entry);
 
-        static void Log(HttpContext context, string entry) => ((List<string>)context.Items[LogKey])!.Add(entry);
+        static void Log(HttpContext context, string entry) => ((List<string>)context.Items[LogKey]!).Add(entry);
 
         class Handler : ICompositionRequestsHandler
         {
@@ -62,7 +62,7 @@ namespace ServiceComposer.AspNetCore.Tests
 
         static SelfContainedWebApplicationFactoryWithWebHost<Dummy> CreateFactory(
             List<string> log,
-            Func<EndpointFilterInvocationContext, EndpointFilterDelegate, ValueTask<object>> outerFilter = null,
+            Func<EndpointFilterInvocationContext, EndpointFilterDelegate, ValueTask<object?>>? outerFilter = null,
             bool mapCompositionHandlers = true)
         {
             return new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
@@ -122,7 +122,7 @@ namespace ServiceComposer.AspNetCore.Tests
         public async Task Endpoint_filters_wrap_the_action_and_the_composition()
         {
             var log = new List<string>();
-            object resultSeenByOuterFilter = null;
+            object? resultSeenByOuterFilter = null;
             var client = CreateFactory(log, outerFilter: async (context, next) =>
             {
                 Log(context.HttpContext, "outer-before");
@@ -143,7 +143,7 @@ namespace ServiceComposer.AspNetCore.Tests
         public async Task Endpoint_filters_see_the_action_result_set_by_handlers()
         {
             var log = new List<string>();
-            object resultSeenByOuterFilter = null;
+            object? resultSeenByOuterFilter = null;
             var client = CreateFactory(log, outerFilter: async (context, next) =>
             {
                 resultSeenByOuterFilter = await next(context);

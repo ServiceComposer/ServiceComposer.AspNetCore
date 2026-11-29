@@ -18,7 +18,7 @@ namespace ServiceComposer.AspNetCore.Tests
         public class LogsController : ControllerBase
         {
             [HttpGet("{id}")]
-            public Task<object> Get(int id) => Task.FromResult((object)null);
+            public Task<object?> Get(int id) => Task.FromResult<object?>(null);
         }
     }
 

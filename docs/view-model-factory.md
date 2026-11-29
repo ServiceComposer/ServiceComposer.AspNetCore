@@ -11,10 +11,10 @@ The first step to use strongly typed view models is to define the view model cla
 ```cs
 public class ProductViewModel
 {
-    public string ProductId { get; set; }
+    public required string ProductId { get; set; }
     public decimal ProductPrice { get; set; }
-    public string ProductName { get; set; }
-    public string ProductDescription { get; set; }
+    public string? ProductName { get; set; }
+    public string? ProductDescription { get; set; }
 }
 ```
 <sup><a href='/src/Snippets/ViewModelFactory/ProductViewModel.cs#L3-L11' title='Snippet source file'>snippet source</a> | <a href='#snippet-view-model-factory-product-view-model' title='Start of snippet'>anchor</a></sup>
@@ -34,7 +34,7 @@ class ProductViewModelFactory : IEndpointScopedViewModelFactory
     [HttpGet("/product/{id}")]
     public object CreateViewModel(HttpContext httpContext, ICompositionContext compositionContext)
     {
-        var productId = httpContext.GetRouteValue("id").ToString();
+        var productId = (string)httpContext.GetRouteValue("id")!;
         return new ProductViewModel()
         {
             ProductId = productId

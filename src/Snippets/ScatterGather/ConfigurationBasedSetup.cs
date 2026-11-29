@@ -107,7 +107,7 @@ static class ConfigurationBasedSetupWithCustomGathererSnippets
         {
             config.AddGathererFactory(
                 "StaticProductDetails",
-                (section, _) => new StaticProductDetails(section["Key"]));
+                (section, _) => new StaticProductDetails(section["Key"]!));
         });
         // end-snippet
     }
@@ -133,8 +133,8 @@ static class ConfigurationBasedSetupWithCustomGathererSnippets
             config.AddGathererFactory(
                 "WithProperties",
                 (section, _) => new GathererWithProperties(
-                    section["Key"],
-                    section["Category"],
+                    section["Key"]!,
+                    section["Category"]!,
                     section.GetValue<int>("MaxItems")));
         });
         // end-snippet

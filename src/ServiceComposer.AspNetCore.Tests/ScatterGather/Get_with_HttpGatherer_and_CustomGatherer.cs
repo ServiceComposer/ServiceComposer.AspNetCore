@@ -93,7 +93,7 @@ public class Get_with_HttpGatherer_and_CustomGatherer
 
         var responseString = await response.Content.ReadAsStringAsync();
         var responseArray = JsonNode.Parse(responseString)!.AsArray();
-        var responseArrayAsJsonStrings = new HashSet<string>(responseArray.Select(n => n.ToJsonString()));
+        var responseArrayAsJsonStrings = new HashSet<string>(responseArray.Select(n => n!.ToJsonString()));
 
         // The HTTP gatherer returns camelCase JSON (from downstream ASP.NET Core minimal API)
         // while the custom gatherer's objects are serialized with default (PascalCase) settings

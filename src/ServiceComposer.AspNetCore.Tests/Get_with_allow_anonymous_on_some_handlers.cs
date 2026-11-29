@@ -46,7 +46,7 @@ namespace ServiceComposer.AspNetCore.Tests
             public Task Handle(HttpRequest request) => Task.CompletedTask;
         }
 
-        static HttpClient CreateClient(Action<ViewModelCompositionOptions> registerHandlers, ILoggerFactory loggerFactory = null) =>
+        static HttpClient CreateClient(Action<ViewModelCompositionOptions> registerHandlers, ILoggerFactory? loggerFactory = null) =>
             new SelfContainedWebApplicationFactoryWithWebHost<Get_with_allow_anonymous_on_some_handlers>
             (
                 configureServices: services =>
