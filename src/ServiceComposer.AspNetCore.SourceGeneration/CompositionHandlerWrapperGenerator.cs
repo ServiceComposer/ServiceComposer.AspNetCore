@@ -26,9 +26,56 @@ class CompositionHandlerMethodInfo
     }
 }
 
+/// <summary>
+/// A value the wrapper passes to the user's handler method: either an argument
+/// bound by model binding, or a request context value, e.g. the HttpRequest.
+/// </summary>
+class HandlerArgument
+{
+    HandlerArgument(string name, string type, string bindingSource, string? requestContextValue)
+    {
+        Name = name;
+        Type = type;
+        BindingSource = bindingSource;
+        RequestContextValue = requestContextValue;
+    }
+
+    public string Name { get; }
+    public string Type { get; }
+    public string BindingSource { get; }
+
+    /// <summary>
+    /// The expression, in the wrapper's Handle method, that gives the request context value,
+    /// or null for an argument bound by model binding.
+    /// </summary>
+    public string? RequestContextValue { get; }
+
+    public static HandlerArgument Bound((string parameterName, string parameterType, string bindingSource) boundParameter)
+        => new(boundParameter.parameterName, boundParameter.parameterType, boundParameter.bindingSource, null);
+
+    public static HandlerArgument FromRequestContext(string name, string value)
+        => new(name, "", "", value);
+}
+
 [Generator]
 public class CompositionHandlerWrapperGenerator : IIncrementalGenerator
 {
+    // The request context types, and the expressions that give their value in the wrapper's
+    // Handle(HttpRequest request) method, after the composition context is assigned to ctx.
+    // Handler methods get them as parameters by type, with no model binding.
+    static readonly Dictionary<string, string> requestContextValues = new()
+    {
+        ["global::Microsoft.AspNetCore.Http.HttpRequest"] = "request",
+        ["global::Microsoft.AspNetCore.Http.HttpContext"] = "request.HttpContext",
+        ["global::System.Threading.CancellationToken"] = "request.HttpContext.RequestAborted",
+        ["global::ServiceComposer.AspNetCore.ICompositionContext"] = "ctx"
+    };
+
+    static string? GetRequestContextValue(ITypeSymbol? type) =>
+        type is not null && requestContextValues.TryGetValue(type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), out var value)
+            ? value
+            : null;
+
     static readonly HashSet<string> supportedAttributes = [
         "HttpGet", "HttpPost", "HttpPatch", "HttpPut", "HttpDelete",
         "HttpGetAttribute", "HttpPostAttribute", "HttpPatchAttribute", "HttpPutAttribute", "HttpDeleteAttribute"
@@ -420,25 +467,31 @@ public class CompositionHandlerWrapperGenerator : IIncrementalGenerator
             builder.AppendLine($"        {userMethodAttribute}");
         }
 
-        var boundParameters = AppendBindAttributes(semanticModel, builder, parameters, userMethodRouteTemplate, requiredNamespaces);
+        var handlerArguments = AppendBindAttributes(context, semanticModel, builder, parameters, userMethodRouteTemplate, requiredNamespaces);
         builder.AppendLine("        public Task Handle(HttpRequest request)");
         builder.AppendLine("        {");
         builder.AppendLine($"            var ctx = HttpRequestExtensions.GetCompositionContext(request);");
         builder.AppendLine("            var arguments = ctx.GetArguments(this);");
 
         List<string> generatedArgs = [];
-        for (var i = 0; i < boundParameters.Count; i++)
+        for (var i = 0; i < handlerArguments.Count; i++)
         {
-            var boundParameter = boundParameters[i];
-            var arg = $"p{i}_{boundParameter.parameterName}";
-            generatedArgs.Add(arg);
-            if (boundParameter.bindingSource is "BindingSource.Body" or "BindingSource.ModelBinding")
+            var handlerArgument = handlerArguments[i];
+            if (handlerArgument.RequestContextValue is { } requestContextValue)
             {
-                builder.AppendLine($"            var {arg} = ModelBindingArgumentExtensions.Argument<{boundParameter.parameterType}>(arguments, {boundParameter.bindingSource});");
+                generatedArgs.Add(requestContextValue);
+                continue;
+            }
+
+            var arg = $"p{i}_{handlerArgument.Name}";
+            generatedArgs.Add(arg);
+            if (handlerArgument.BindingSource is "BindingSource.Body" or "BindingSource.ModelBinding")
+            {
+                builder.AppendLine($"            var {arg} = ModelBindingArgumentExtensions.Argument<{handlerArgument.Type}>(arguments, {handlerArgument.BindingSource});");
             }
             else
             {
-                builder.AppendLine($"            var {arg} = ModelBindingArgumentExtensions.Argument<{boundParameter.parameterType}>(arguments, \"{boundParameter.parameterName}\", {boundParameter.bindingSource});");
+                builder.AppendLine($"            var {arg} = ModelBindingArgumentExtensions.Argument<{handlerArgument.Type}>(arguments, \"{handlerArgument.Name}\", {handlerArgument.BindingSource});");
             }
         }
 
@@ -713,56 +766,88 @@ public class CompositionHandlerWrapperGenerator : IIncrementalGenerator
         "FromServicesAttribute"
     ];
     
-    List<(string parameterName, string parameterType, string bindingSource)> AppendBindAttributes(
-        SemanticModel semanticModel, StringBuilder builder,
+    static void ReportRequestContextValueWithModelBindingAttribute(SourceProductionContext context, Location location,
+        string attribute, string target, string type)
+    {
+        var descriptor = new DiagnosticDescriptor(
+            id: "SC005",
+            title: "Request context values can't be model bound",
+            messageFormat: "{0} can't be applied to {1}, of type {2}: request context values get the current request's value, and aren't model bound",
+            category: "CodeGeneration",
+            defaultSeverity: DiagnosticSeverity.Error,
+            isEnabledByDefault: true);
+
+        context.ReportDiagnostic(Diagnostic.Create(descriptor, location, attribute, target, type));
+    }
+
+    List<HandlerArgument> AppendBindAttributes(
+        SourceProductionContext context, SemanticModel semanticModel, StringBuilder builder,
         SeparatedSyntaxList<ParameterSyntax> parameters, string userMethodRouteTemplate, List<string> requiredNamespaces)
     {
-        List<(string parameterName, string parameterType, string bindingSource)> boundParameters = [];
+        List<HandlerArgument> handlerArguments = [];
         foreach (var param in parameters)
         {
+            // Request context values, e.g. the HttpRequest, are recognized by type, before
+            // model binding: otherwise they'd be bound as complex types from the request.
+            var parameterType = semanticModel.GetTypeInfo(param.Type!).Type;
+            if (GetRequestContextValue(parameterType) is { } requestContextValue)
+            {
+                var bindingAttribute = param.AttributeLists
+                    .SelectMany(al => al.Attributes)
+                    .FirstOrDefault(a => supportedBindingAttributes.Contains(a.Name.ToString()));
+                if (bindingAttribute is not null)
+                {
+                    ReportRequestContextValueWithModelBindingAttribute(context, bindingAttribute.GetLocation(),
+                        $"[{bindingAttribute.Name}]", $"the {param.Identifier.Text} parameter", parameterType!.Name);
+                }
+
+                handlerArguments.Add(HandlerArgument.FromRequestContext(param.Identifier.Text, requestContextValue));
+                continue;
+            }
+
             if (TryAppendBindingFromRoute(semanticModel, builder, param, userMethodRouteTemplate, requiredNamespaces,
                     out var fromRouteBoundParam))
             {
-                boundParameters.Add(fromRouteBoundParam);
+                handlerArguments.Add(HandlerArgument.Bound(fromRouteBoundParam));
                 continue;
             }
 
             if (TryAppendBindingFromBody(semanticModel, builder, param, userMethodRouteTemplate, requiredNamespaces,
                     out var fromBodyBoundParam))
             {
-                boundParameters.Add(fromBodyBoundParam);
+                handlerArguments.Add(HandlerArgument.Bound(fromBodyBoundParam));
                 continue;
             }
 
             if (TryAppendBindingFromForm(semanticModel, builder, param, userMethodRouteTemplate, requiredNamespaces,
                     out var fromFormBoundParam))
             {
-                boundParameters.Add(fromFormBoundParam);
+                handlerArguments.Add(HandlerArgument.Bound(fromFormBoundParam));
                 continue;
             }
 
             if (TryAppendBindingFromQuery(semanticModel, builder, param, userMethodRouteTemplate, requiredNamespaces,
                     out var fromQueryBoundParam))
             {
-                boundParameters.Add(fromQueryBoundParam);
+                handlerArguments.Add(HandlerArgument.Bound(fromQueryBoundParam));
                 continue;
             }
 
             if (TryAppendBindingFromServices(semanticModel, builder, param, userMethodRouteTemplate, requiredNamespaces,
                     out var fromServicesBoundParam))
             {
-                boundParameters.Add(fromServicesBoundParam);
+                handlerArguments.Add(HandlerArgument.Bound(fromServicesBoundParam));
                 continue;
             }
 
             if (TryAppendMultiSourceBinding(semanticModel, builder, param, requiredNamespaces,
                     out var multiSourceBoundParam))
             {
-                boundParameters.Add(multiSourceBoundParam);
+                handlerArguments.Add(HandlerArgument.Bound(multiSourceBoundParam));
             }
         }
 
-        return boundParameters;
+        return handlerArguments;
     }
 
     static bool IsBindModelAttribute(INamedTypeSymbol attributeType)
