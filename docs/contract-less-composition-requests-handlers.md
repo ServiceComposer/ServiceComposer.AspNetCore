@@ -30,6 +30,7 @@ The syntax is nonetheless similar to ASP.NET controller actions. At compilation 
   - Return a `Task`
   - Be decorated with one, and only one, `Http*` attribute (known limitation for now)
   - Can use the standard ASP.NET `From*` attributes to control model binding, including `[FromServices]` to resolve dependencies from the DI container
+  - Can take [request context values](#request-context-parameters), such as the `HttpRequest`, as parameters
 
 ### Known limitations
 
@@ -125,3 +126,48 @@ class SampleCompositionHandlerWithServices_SampleMethod_int_id_IMyService_myServ
 ```
 <sup><a href='/src/Snippets/Contractless.CompositionHandlers/SampleCompositionHandlerWithServices.cs#L25-L46' title='Snippet source file'>snippet source</a> | <a href='#snippet-contract-less-handler-from-services-generated' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
+
+### Request context parameters
+
+Handler methods can take parameters of the following types, recognized by type, with no attribute. They get the current request's values, and aren't model bound:
+
+| Type | Value |
+|---|---|
+| `HttpRequest` | The current request |
+| `HttpContext` | The current request's `HttpContext` |
+| `CancellationToken` | The `HttpContext.RequestAborted` token |
+| `ICompositionContext` | The composition context, the same as `request.GetCompositionContext()`, to raise events |
+
+With the request, a contract-less handler can write to the composed view model, or set an action result, with no need to inject `IHttpContextAccessor`:
+
+<!-- snippet: contract-less-handler-request-context-parameters -->
+<a id='snippet-contract-less-handler-request-context-parameters'></a>
+```cs
+[CompositionHandler]
+class ProductCompositionHandlers
+{
+    [HttpGet("/products/{id}")]
+    public Task Get(int id, HttpRequest request, CancellationToken cancellationToken)
+    {
+        var vm = request.GetComposedResponseModel();
+        vm.ProductId = id;
+        return Task.CompletedTask;
+    }
+
+    [HttpPost("/products/{id}")]
+    public Task Save(int id, [FromBody] ProductDetails details, HttpRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(details.Name))
+        {
+            request.SetActionResult(new BadRequestResult());
+            return Task.CompletedTask;
+        }
+
+        return Task.CompletedTask;
+    }
+}
+```
+<sup><a href='/src/Snippets/Contractless.CompositionHandlers/RequestContextCompositionHandler.cs#L14-L38' title='Snippet source file'>snippet source</a> | <a href='#snippet-contract-less-handler-request-context-parameters' title='Start of snippet'>anchor</a></sup>
+<!-- endSnippet -->
+
+The generated class passes the values to the method directly. A model binding attribute, such as `[FromQuery]`, on a parameter of one of these types is reported as an `SC005` error.
