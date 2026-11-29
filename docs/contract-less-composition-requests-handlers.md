@@ -31,6 +31,7 @@ The syntax is nonetheless similar to ASP.NET controller actions. At compilation 
   - Be decorated with one, and only one, `Http*` attribute (known limitation for now)
   - Can use the standard ASP.NET `From*` attributes to control model binding, including `[FromServices]` to resolve dependencies from the DI container
   - Can take [request context values](#request-context-parameters), such as the `HttpRequest`, as parameters
+- Properties of the class with a model binding attribute are [bound for every method](#bound-properties).
 
 ### Known limitations
 
@@ -173,3 +174,49 @@ class ProductCompositionHandlers
 <!-- endSnippet -->
 
 The generated class passes the values to the method directly. A model binding attribute, such as `[FromQuery]`, on a parameter of one of these types is reported as an `SC005` error.
+
+### Bound properties
+
+_Available starting with v6.1.0_
+
+Values shared by several methods of the same class can be declared once, as properties. Properties decorated with `[FromRoute]`, `[FromQuery]`, `[FromBody]`, `[FromForm]`, or `[FromServices]` are bound for every handler method of the class, as with `[BindProperty]` in MVC:
+
+<!-- snippet: contract-less-handler-bound-properties -->
+<a id='snippet-contract-less-handler-bound-properties'></a>
+```cs
+[CompositionHandler]
+class OrdersCompositionHandlers
+{
+    [FromRoute(Name = "tenant")]
+    public string Tenant { get; set; } = "";
+
+    [FromQuery]
+    public int Page { get; set; }
+
+    [HttpGet("/{tenant}/orders")]
+    public Task List()
+    {
+        // Uses Tenant and Page
+        return Task.CompletedTask;
+    }
+
+    [HttpGet("/{tenant}/orders/{id}")]
+    public Task Get(int id)
+    {
+        // Uses Tenant
+        return Task.CompletedTask;
+    }
+}
+```
+<sup><a href='/src/Snippets/Contractless.CompositionHandlers/BoundPropertiesCompositionHandler.cs#L7-L31' title='Snippet source file'>snippet source</a> | <a href='#snippet-contract-less-handler-bound-properties' title='Start of snippet'>anchor</a></sup>
+<!-- endSnippet -->
+
+The generated class binds the properties, and sets them on the handler instance before calling the method:
+
+- The usual model binding rules apply: binding errors return a `400`, and the `Name` argument of the attribute sets the bound name. Without it, the bound name is the property's.
+- A property and a method parameter with the same name and binding source share the binding. Binding the same value with different types is reported as an `SC007` error.
+- Properties without a model binding attribute aren't bound.
+- Properties declared in base classes are bound too.
+- Bound properties must be instance properties with a setter accessible from the handler's assembly, not `init`-only. Otherwise, the generator reports an `SC006` error.
+
+Setting properties is safe because the handler class is registered as transient: each handler method gets a new instance for each request, so properties set for a method aren't visible to the others. Registering a contract-less handler class with another lifetime, with `AddServicesConfigurationHandler`, isn't supported when it has bound properties.

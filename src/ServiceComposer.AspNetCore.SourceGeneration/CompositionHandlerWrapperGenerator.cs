@@ -32,16 +32,18 @@ class CompositionHandlerMethodInfo
 /// </summary>
 class HandlerArgument
 {
-    HandlerArgument(string name, string type, string bindingSource, string? requestContextValue)
+    HandlerArgument(string name, string type, ITypeSymbol? typeSymbol, string bindingSource, string? requestContextValue)
     {
         Name = name;
         Type = type;
+        TypeSymbol = typeSymbol;
         BindingSource = bindingSource;
         RequestContextValue = requestContextValue;
     }
 
     public string Name { get; }
     public string Type { get; }
+    public ITypeSymbol? TypeSymbol { get; }
     public string BindingSource { get; }
 
     /// <summary>
@@ -50,11 +52,11 @@ class HandlerArgument
     /// </summary>
     public string? RequestContextValue { get; }
 
-    public static HandlerArgument Bound((string parameterName, string parameterType, string bindingSource) boundParameter)
-        => new(boundParameter.parameterName, boundParameter.parameterType, boundParameter.bindingSource, null);
+    public static HandlerArgument Bound((string parameterName, string parameterType, string bindingSource) boundParameter, ITypeSymbol? typeSymbol)
+        => new(boundParameter.parameterName, boundParameter.parameterType, typeSymbol, boundParameter.bindingSource, null);
 
     public static HandlerArgument FromRequestContext(string name, string value)
-        => new(name, "", "", value);
+        => new(name, "", null, "", value);
 }
 
 [Generator]
@@ -307,6 +309,8 @@ public class CompositionHandlerWrapperGenerator : IIncrementalGenerator
     {
         try
         {
+            // Properties are bound for every method of a class: their diagnostics are reported once
+            var reportedDiagnostics = new HashSet<string>();
             foreach (var method in methods)
             {
                 var semanticModel = compilation.GetSemanticModel(method.Method.SyntaxTree);
@@ -333,7 +337,8 @@ public class CompositionHandlerWrapperGenerator : IIncrementalGenerator
                     userClassFullTypeName,
                     method.Method,
                     userMethodRouteTemplate,
-                    parameters);
+                    parameters,
+                    reportedDiagnostics);
                 context.AddSource($"{generatedHandlerClassName}.g.cs", SourceText.From(source, Encoding.UTF8));
             }
         }
@@ -401,7 +406,8 @@ public class CompositionHandlerWrapperGenerator : IIncrementalGenerator
         string userClassFullTypeName,
         MethodDeclarationSyntax userMethod,
         string userMethodRouteTemplate,
-        SeparatedSyntaxList<ParameterSyntax> parameters
+        SeparatedSyntaxList<ParameterSyntax> parameters,
+        HashSet<string> reportedDiagnostics
     )
     {
         var builder = new StringBuilder();
@@ -468,6 +474,10 @@ public class CompositionHandlerWrapperGenerator : IIncrementalGenerator
         }
 
         var handlerArguments = AppendBindAttributes(context, semanticModel, builder, parameters, userMethodRouteTemplate, requiredNamespaces);
+        var propertyAssignments = userMethod.Parent is ClassDeclarationSyntax declaringClass
+                                  && semanticModel.GetDeclaredSymbol(declaringClass) is INamedTypeSymbol userClassSymbol
+            ? AppendPropertyBindings(context, semanticModel.Compilation, userClassSymbol, builder, handlerArguments, reportedDiagnostics)
+            : [];
         builder.AppendLine("        public Task Handle(HttpRequest request)");
         builder.AppendLine("        {");
         builder.AppendLine($"            var ctx = HttpRequestExtensions.GetCompositionContext(request);");
@@ -492,6 +502,15 @@ public class CompositionHandlerWrapperGenerator : IIncrementalGenerator
             else
             {
                 builder.AppendLine($"            var {arg} = ModelBindingArgumentExtensions.Argument<{handlerArgument.Type}>(arguments, \"{handlerArgument.Name}\", {handlerArgument.BindingSource});");
+            }
+        }
+
+        if (propertyAssignments.Count > 0)
+        {
+            builder.AppendLine();
+            foreach (var propertyAssignment in propertyAssignments)
+            {
+                builder.AppendLine($"            {propertyAssignment}");
             }
         }
 
@@ -768,6 +787,10 @@ public class CompositionHandlerWrapperGenerator : IIncrementalGenerator
     
     static void ReportRequestContextValueWithModelBindingAttribute(SourceProductionContext context, Location location,
         string attribute, string target, string type)
+        => context.ReportDiagnostic(CreateRequestContextValueWithModelBindingAttribute(location, attribute, target, type));
+
+    static Diagnostic CreateRequestContextValueWithModelBindingAttribute(Location location,
+        string attribute, string target, string type)
     {
         var descriptor = new DiagnosticDescriptor(
             id: "SC005",
@@ -777,7 +800,7 @@ public class CompositionHandlerWrapperGenerator : IIncrementalGenerator
             defaultSeverity: DiagnosticSeverity.Error,
             isEnabledByDefault: true);
 
-        context.ReportDiagnostic(Diagnostic.Create(descriptor, location, attribute, target, type));
+        return Diagnostic.Create(descriptor, location, attribute, target, type);
     }
 
     List<HandlerArgument> AppendBindAttributes(
@@ -808,46 +831,175 @@ public class CompositionHandlerWrapperGenerator : IIncrementalGenerator
             if (TryAppendBindingFromRoute(semanticModel, builder, param, userMethodRouteTemplate, requiredNamespaces,
                     out var fromRouteBoundParam))
             {
-                handlerArguments.Add(HandlerArgument.Bound(fromRouteBoundParam));
+                handlerArguments.Add(HandlerArgument.Bound(fromRouteBoundParam, parameterType));
                 continue;
             }
 
             if (TryAppendBindingFromBody(semanticModel, builder, param, userMethodRouteTemplate, requiredNamespaces,
                     out var fromBodyBoundParam))
             {
-                handlerArguments.Add(HandlerArgument.Bound(fromBodyBoundParam));
+                handlerArguments.Add(HandlerArgument.Bound(fromBodyBoundParam, parameterType));
                 continue;
             }
 
             if (TryAppendBindingFromForm(semanticModel, builder, param, userMethodRouteTemplate, requiredNamespaces,
                     out var fromFormBoundParam))
             {
-                handlerArguments.Add(HandlerArgument.Bound(fromFormBoundParam));
+                handlerArguments.Add(HandlerArgument.Bound(fromFormBoundParam, parameterType));
                 continue;
             }
 
             if (TryAppendBindingFromQuery(semanticModel, builder, param, userMethodRouteTemplate, requiredNamespaces,
                     out var fromQueryBoundParam))
             {
-                handlerArguments.Add(HandlerArgument.Bound(fromQueryBoundParam));
+                handlerArguments.Add(HandlerArgument.Bound(fromQueryBoundParam, parameterType));
                 continue;
             }
 
             if (TryAppendBindingFromServices(semanticModel, builder, param, userMethodRouteTemplate, requiredNamespaces,
                     out var fromServicesBoundParam))
             {
-                handlerArguments.Add(HandlerArgument.Bound(fromServicesBoundParam));
+                handlerArguments.Add(HandlerArgument.Bound(fromServicesBoundParam, parameterType));
                 continue;
             }
 
             if (TryAppendMultiSourceBinding(semanticModel, builder, param, requiredNamespaces,
                     out var multiSourceBoundParam))
             {
-                handlerArguments.Add(HandlerArgument.Bound(multiSourceBoundParam));
+                handlerArguments.Add(HandlerArgument.Bound(multiSourceBoundParam, parameterType));
             }
         }
 
         return handlerArguments;
+    }
+
+    // The ASP.NET Core model binding attributes that bind properties, and the
+    // ServiceComposer attributes and binding sources the generator emits for them
+    static readonly Dictionary<string, (string BindAttribute, string BindingSource)> propertyBindingAttributes = new()
+    {
+        ["Microsoft.AspNetCore.Mvc.FromRouteAttribute"] = ("BindFromRoute", "BindingSource.Path"),
+        ["Microsoft.AspNetCore.Mvc.FromQueryAttribute"] = ("BindFromQuery", "BindingSource.Query"),
+        ["Microsoft.AspNetCore.Mvc.FromFormAttribute"] = ("BindFromForm", "BindingSource.Form"),
+        ["Microsoft.AspNetCore.Mvc.FromBodyAttribute"] = ("BindFromBody", "BindingSource.Body"),
+        ["Microsoft.AspNetCore.Mvc.FromServicesAttribute"] = ("BindFromServices", "BindingSource.Services")
+    };
+
+    /// <summary>
+    /// The instance and static properties of the user's handler class, including the inherited ones.
+    /// A property hidden or overridden in a derived class is returned once, the most derived.
+    /// </summary>
+    static IEnumerable<IPropertySymbol> GetProperties(INamedTypeSymbol type)
+    {
+        var names = new HashSet<string>();
+        for (var current = type; current is { SpecialType: not SpecialType.System_Object }; current = current.BaseType)
+        {
+            foreach (var property in current.GetMembers().OfType<IPropertySymbol>())
+            {
+                if (!property.IsIndexer && names.Add(property.Name))
+                {
+                    yield return property;
+                }
+            }
+        }
+    }
+
+    static bool CanBeSetByTheWrapper(IPropertySymbol property, Compilation compilation) =>
+        property is { IsStatic: false, SetMethod: { IsInitOnly: false } setMethod }
+        && compilation.IsSymbolAccessibleWithin(setMethod, compilation.Assembly);
+
+    void ReportOnce(SourceProductionContext context, HashSet<string> reportedDiagnostics, Diagnostic diagnostic)
+    {
+        if (reportedDiagnostics.Add($"{diagnostic.Id}:{diagnostic.Location}:{diagnostic.GetMessage()}"))
+        {
+            context.ReportDiagnostic(diagnostic);
+        }
+    }
+
+    /// <summary>
+    /// Appends the Bind* attributes for the properties of the user's handler class that have a model
+    /// binding attribute, and returns the statements that set them on the user's handler instance.
+    /// </summary>
+    List<string> AppendPropertyBindings(SourceProductionContext context, Compilation compilation,
+        INamedTypeSymbol userClass, StringBuilder builder, List<HandlerArgument> handlerArguments,
+        HashSet<string> reportedDiagnostics)
+    {
+        List<string> assignments = [];
+        foreach (var property in GetProperties(userClass))
+        {
+            var bindingAttribute = property.GetAttributes()
+                .FirstOrDefault(a => a.AttributeClass is not null && propertyBindingAttributes.ContainsKey(a.AttributeClass.ToDisplayString()));
+            if (bindingAttribute is null)
+            {
+                continue;
+            }
+
+            var attributeName = $"[{bindingAttribute.AttributeClass!.Name.Replace("Attribute", "")}]";
+            var location = bindingAttribute.ApplicationSyntaxReference?.GetSyntax().GetLocation()
+                           ?? property.Locations.FirstOrDefault()
+                           ?? Location.None;
+
+            if (GetRequestContextValue(property.Type) is not null)
+            {
+                ReportOnce(context, reportedDiagnostics, CreateRequestContextValueWithModelBindingAttribute(location,
+                    attributeName, $"the {property.Name} property", property.Type.Name));
+                continue;
+            }
+
+            if (!CanBeSetByTheWrapper(property, compilation))
+            {
+                var descriptor = new DiagnosticDescriptor(
+                    id: "SC006",
+                    title: "Bound properties must be settable",
+                    messageFormat: "{0} can't be applied to the {1} property: bound properties must be instance properties with a setter, not init-only, accessible from the composition handler's assembly",
+                    category: "CodeGeneration",
+                    defaultSeverity: DiagnosticSeverity.Error,
+                    isEnabledByDefault: true);
+                ReportOnce(context, reportedDiagnostics, Diagnostic.Create(descriptor, location, attributeName, property.Name));
+                continue;
+            }
+
+            var (bindAttribute, bindingSource) = propertyBindingAttributes[bindingAttribute.AttributeClass.ToDisplayString()];
+            var propertyType = property.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+
+            // The body has no name, and services are resolved by type: they're
+            // named after the property, as parameters are named after the parameter
+            var nameArgument = bindingAttribute.NamedArguments.FirstOrDefault(a => a.Key == "Name").Value.Value as string;
+            var modelName = bindingSource == "BindingSource.Body" ? "" : nameArgument ?? property.Name;
+
+            // A property and a parameter with the same name and binding source share the binding:
+            // the method's binding wins, so they must have the same type
+            var conflictingParameter = handlerArguments.FirstOrDefault(argument =>
+                argument.RequestContextValue is null
+                && argument.BindingSource == bindingSource
+                && (bindingSource == "BindingSource.Body" ? "" : argument.Name) == modelName
+                && !SymbolEqualityComparer.Default.Equals(argument.TypeSymbol, property.Type));
+            if (conflictingParameter is not null)
+            {
+                var descriptor = new DiagnosticDescriptor(
+                    id: "SC007",
+                    title: "A property and a parameter bind the same value with different types",
+                    messageFormat: "The {0} property and the {1} parameter both bind {2}, with different types: bind it once, as a property or as a parameter",
+                    category: "CodeGeneration",
+                    defaultSeverity: DiagnosticSeverity.Error,
+                    isEnabledByDefault: true);
+                var boundValue = bindingSource == "BindingSource.Body" ? "the request body" : $"'{modelName}' from {bindingSource.Replace("BindingSource.", "")}";
+                context.ReportDiagnostic(Diagnostic.Create(descriptor, location, property.Name, conflictingParameter.Name, boundValue));
+                continue;
+            }
+
+            if (bindingSource == "BindingSource.Body")
+            {
+                builder.AppendLine($"        [{bindAttribute}<{propertyType}>()]");
+                assignments.Add($"userHandler.{property.Name} = ModelBindingArgumentExtensions.Argument<{propertyType}>(arguments, {bindingSource});");
+            }
+            else
+            {
+                builder.AppendLine($"        [{bindAttribute}<{propertyType}>(\"{modelName}\")]");
+                assignments.Add($"userHandler.{property.Name} = ModelBindingArgumentExtensions.Argument<{propertyType}>(arguments, \"{modelName}\", {bindingSource});");
+            }
+        }
+
+        return assignments;
     }
 
     static bool IsBindModelAttribute(INamedTypeSymbol attributeType)
