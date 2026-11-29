@@ -19,7 +19,7 @@ namespace ServiceComposer.AspNetCore.Tests
     {
         class TestEvent
         {
-            public string AValue { get; set; }
+            public string? AValue { get; set; }
         }
 
         class TestIntegerHandler : ICompositionRequestsHandler

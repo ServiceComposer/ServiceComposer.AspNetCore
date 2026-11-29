@@ -36,7 +36,7 @@ public class When_configuring_from_configuration
 
     static IConfiguration BuildConfiguration(params (string template, (string key, string dest)[] gatherers)[] routes)
     {
-        var dict = new Dictionary<string, string>();
+        var dict = new Dictionary<string, string?>();
         for (var ri = 0; ri < routes.Length; ri++)
         {
             dict[$"Routes:{ri}:Template"] = routes[ri].template;
@@ -49,9 +49,9 @@ public class When_configuring_from_configuration
         return new ConfigurationBuilder().AddInMemoryCollection(dict).Build();
     }
 
-    static IConfiguration BuildConfigurationWithType(params (string template, (string key, string type, string dest)[] gatherers)[] routes)
+    static IConfiguration BuildConfigurationWithType(params (string template, (string key, string type, string? dest)[] gatherers)[] routes)
     {
-        var dict = new Dictionary<string, string>();
+        var dict = new Dictionary<string, string?>();
         for (var ri = 0; ri < routes.Length; ri++)
         {
             dict[$"Routes:{ri}:Template"] = routes[ri].template;
@@ -194,8 +194,8 @@ public class When_configuring_from_configuration
                     services.AddRouting();
                     services.AddScatterGather(config =>
                     {
-                        config.AddGathererFactory("MyType", (_, _) => null);
-                        config.AddGathererFactory("MyType", (_, _) => null); // duplicate
+                        config.AddGathererFactory("MyType", (_, _) => null!);
+                        config.AddGathererFactory("MyType", (_, _) => null!); // duplicate
                     });
                 },
                 configure: app => app.UseRouting()
@@ -217,7 +217,7 @@ public class When_configuring_from_configuration
             {
                 services.AddRouting();
                 services.AddControllers();
-                services.AddScatterGather(config=> config.AddGathererFactory("StaticData", (section, _) => new StaticDataGatherer(section["Key"])));
+                services.AddScatterGather(config=> config.AddGathererFactory("StaticData", (section, _) => new StaticDataGatherer(section["Key"]!)));
             },
             configure: app =>
             {

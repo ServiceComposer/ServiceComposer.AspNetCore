@@ -18,7 +18,7 @@ namespace ServiceComposer.AspNetCore.Tests
     {
         public class TypedViewModel
         {
-            public string SampleValue { get; set; }
+            public string? SampleValue { get; set; }
         }
 
         class Handler : ICompositionRequestsHandler
@@ -39,7 +39,7 @@ namespace ServiceComposer.AspNetCore.Tests
             public object CreateViewModel(HttpContext httpContext, ICompositionContext compositionContext) => new TypedViewModel();
         }
 
-        static async Task<JsonObject> Get(Action<IServiceCollection> addMvc, string path, string acceptCasing = null)
+        static async Task<JsonObject> Get(Action<IServiceCollection> addMvc, string path, string? acceptCasing = null)
         {
             var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (

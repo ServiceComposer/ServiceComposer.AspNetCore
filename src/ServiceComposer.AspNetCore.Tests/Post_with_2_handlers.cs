@@ -70,7 +70,7 @@ namespace ServiceComposer.AspNetCore.Tests
         {
             class StringModel
             {
-                public string AString { get; set; }
+                public string? AString { get; set; }
             }
 
             [HttpPost("/sample/{id}")]

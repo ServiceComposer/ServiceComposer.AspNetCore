@@ -6,16 +6,13 @@ namespace TestClassLibraryWithHandlers;
 
 public class FakeConfig : IConfiguration
 {
-    public IEnumerable<IConfigurationSection> GetChildren()
-    {
-        yield return null;
-    }
+    public IEnumerable<IConfigurationSection> GetChildren() => [];
 
-    public IChangeToken GetReloadToken() => null;
+    public IChangeToken GetReloadToken() => null!;
 
-    public IConfigurationSection GetSection(string key) => null;
+    public IConfigurationSection GetSection(string key) => null!;
 
-    public string this[string key]
+    public string? this[string key]
     {
         get => null;
         set { /* NOP */ }

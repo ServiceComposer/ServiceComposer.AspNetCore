@@ -7,6 +7,6 @@ namespace ServiceComposer.AspNetCore.Tests
 {
     class DelegateAuthenticationSchemeOptions : AuthenticationSchemeOptions
     {
-        public Func<HttpRequest, Task<AuthenticateResult>> OnAuthenticate { get; set; }
+        public Func<HttpRequest, Task<AuthenticateResult>> OnAuthenticate { get; set; } = null!;
     }
 }

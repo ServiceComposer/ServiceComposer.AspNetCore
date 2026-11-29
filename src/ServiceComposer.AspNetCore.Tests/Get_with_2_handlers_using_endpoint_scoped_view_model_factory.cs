@@ -15,7 +15,7 @@ namespace ServiceComposer.AspNetCore.Tests
         class TestViewModel
         {
             public int ANumber { get; set; }
-            public string AString { get; set; }
+            public string? AString { get; set; }
         }
 
         class TestGetIntegerHandler : ICompositionRequestsHandler

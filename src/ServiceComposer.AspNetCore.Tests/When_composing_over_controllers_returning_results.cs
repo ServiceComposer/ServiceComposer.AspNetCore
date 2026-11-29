@@ -21,7 +21,7 @@ namespace ServiceComposer.AspNetCore.Tests
     {
         public class ProductModel
         {
-            public string Name { get; set; }
+            public string? Name { get; set; }
             public decimal Price { get; set; }
         }
 
@@ -117,7 +117,7 @@ namespace ServiceComposer.AspNetCore.Tests
             }
         }
 
-        static (HttpClient Client, HandlerInvocations Invocations) CreateClient(ILoggerFactory loggerFactory = null)
+        static (HttpClient Client, HandlerInvocations Invocations) CreateClient(ILoggerFactory? loggerFactory = null)
         {
             var invocations = new HandlerInvocations();
             var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
@@ -153,7 +153,7 @@ namespace ServiceComposer.AspNetCore.Tests
         }
 
         // Newtonsoft camel cases typed models' properties, but not dynamic models' members
-        static T Value<T>(JObject body, string name) => body.GetValue(name, StringComparison.OrdinalIgnoreCase)!.Value<T>();
+        static T Value<T>(JObject body, string name) => body.GetValue(name, StringComparison.OrdinalIgnoreCase)!.Value<T>()!;
 
         [Fact]
         public async Task Handlers_compose_into_the_dynamic_model_returned_by_the_controller()
@@ -254,7 +254,7 @@ namespace ServiceComposer.AspNetCore.Tests
             Assert.DoesNotContain(loggerFactory.Sink.LogEntries, l => l.LogLevel >= LogLevel.Warning);
             Assert.Contains(loggerFactory.Sink.LogEntries, l =>
                 l.LogLevel == LogLevel.Debug
-                && l.Message.Contains("returned a RedirectResult, which can't carry a view model: the composed view model is discarded."));
+                && l.Message!.Contains("returned a RedirectResult, which can't carry a view model: the composed view model is discarded."));
         }
 
         [Fact]

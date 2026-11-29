@@ -4,6 +4,7 @@
     <IsPackable>false</IsPackable>
     <!-- The package targets net10.0 only: net11.0 runs the tests on .NET 11 -->
     <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <Nullable>enable</Nullable>
   </PropertyGroup>
 
   <PropertyGroup>

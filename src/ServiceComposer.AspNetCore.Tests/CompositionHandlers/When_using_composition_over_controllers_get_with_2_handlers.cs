@@ -16,9 +16,9 @@ namespace ServiceComposer.AspNetCore.Tests.CompositionHandlers
         public class SampleController : ControllerBase
         {
             [HttpGet("{id}")]
-            public Task<object> Get(int id)
+            public Task<object?> Get(int id)
             {
-                return Task.FromResult((object)null);
+                return Task.FromResult<object?>(null);
             }
         }
     }
@@ -41,7 +41,7 @@ namespace ServiceComposer.AspNetCore.Tests.CompositionHandlers
             [HttpGet("/api/compositionovercontrollerusingcompositionhandlers/{id}")]
             public Task Handle(Model model)
             {
-                var vm = httpContextAccessor.HttpContext.Request.GetComposedResponseModel();
+                var vm = httpContextAccessor.HttpContext!.Request.GetComposedResponseModel();
                 vm.ANumber = model.id;
                 
                 return Task.CompletedTask;
@@ -54,7 +54,7 @@ namespace ServiceComposer.AspNetCore.Tests.CompositionHandlers
             [HttpGet("/api/CompositionOverControllerUsingCompositionHandlers/{id}")]
             public Task Handle(Model model)
             {
-                var vm = httpContextAccessor.HttpContext.Request.GetComposedResponseModel();
+                var vm = httpContextAccessor.HttpContext!.Request.GetComposedResponseModel();
                 vm.ANumber = model.id;
 
                 return Task.CompletedTask;
@@ -255,7 +255,7 @@ namespace ServiceComposer.AspNetCore.Tests.CompositionHandlers
                 }
             ).CreateClient();
 
-            Exception capturedException = null;
+            Exception? capturedException = null;
             try
             {
                 // Act

@@ -34,7 +34,7 @@ public class SalesProductInfo : ICompositionRequestsHandler
         var vm = request.GetComposedResponseModel();
 
         //retrieve product details from the sales database or service
-        vm.ProductId = request.HttpContext.GetRouteValue("id").ToString();
+        vm.ProductId = request.HttpContext.GetRouteValue("id")?.ToString();
         vm.ProductPrice = 100;
 
         return Task.CompletedTask;

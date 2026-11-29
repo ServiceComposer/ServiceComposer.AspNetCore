@@ -21,9 +21,9 @@ namespace ServiceComposer.AspNetCore.Tests.CompositionHandlers
         public class CompositionOverControllerPostController : ControllerBase
         {
             [HttpPost("{id}")]
-            public Task<object> Post(int id)
+            public Task<object?> Post(int id)
             {
-                return Task.FromResult((object)null);
+                return Task.FromResult<object?>(null);
             }
         }
     }
@@ -199,7 +199,7 @@ namespace ServiceComposer.AspNetCore.Tests.CompositionHandlers
         //         }
         //     ).CreateClient();
         //
-        //     Exception capturedException = null;
+        //     Exception? capturedException = null;
         //     try
         //     {
         //         // Act

@@ -4,6 +4,6 @@ namespace ServiceComposer.AspNetCore.Tests
 {
     class BodyRequest<TBody>
     {
-        [FromBody] public TBody Body { get; set; }
+        [FromBody] public TBody Body { get; set; } = default!;
     }
 }

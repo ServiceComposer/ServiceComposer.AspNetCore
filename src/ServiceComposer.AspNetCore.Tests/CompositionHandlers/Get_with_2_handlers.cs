@@ -17,7 +17,7 @@ namespace ServiceComposer.AspNetCore.Tests.CompositionHandlers
             [HttpGet("/sample/{id}")]
             public Task SomeMethod(int id)
             {
-                var request = httpContextAccessor.HttpContext.Request;
+                var request = httpContextAccessor.HttpContext!.Request;
                 var vm = request.GetComposedResponseModel();
                 vm.ANumber = id;
                 
@@ -31,7 +31,7 @@ namespace ServiceComposer.AspNetCore.Tests.CompositionHandlers
             [HttpGet("/sample/{id}")]
             public Task AnotherMethod()
             {
-                var vm = httpContextAccessor.HttpContext.Request.GetComposedResponseModel();
+                var vm = httpContextAccessor.HttpContext!.Request.GetComposedResponseModel();
                 vm.AString = "sample";
                 return Task.CompletedTask;
             }

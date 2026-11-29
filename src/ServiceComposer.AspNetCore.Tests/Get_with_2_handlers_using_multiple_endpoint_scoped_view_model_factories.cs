@@ -13,7 +13,7 @@ namespace ServiceComposer.AspNetCore.Tests
         class TestFactory : IEndpointScopedViewModelFactory
         {
             [HttpGet("/sample/{id}")]
-            public object CreateViewModel(HttpContext httpContext, ICompositionContext compositionContext)
+            public object? CreateViewModel(HttpContext httpContext, ICompositionContext compositionContext)
             {
                 return default;
             }
@@ -22,7 +22,7 @@ namespace ServiceComposer.AspNetCore.Tests
         class TestFactory2 : IEndpointScopedViewModelFactory
         {
             [HttpGet("/sample/{id}")]
-            public object CreateViewModel(HttpContext httpContext, ICompositionContext compositionContext)
+            public object? CreateViewModel(HttpContext httpContext, ICompositionContext compositionContext)
             {
                 return default;
             }

@@ -15,7 +15,7 @@ namespace ServiceComposer.AspNetCore.Tests
             public string Value => "from application services";
         }
 
-        record ValueFromConvention(string Value);
+        record ValueFromConvention(string? Value);
 
         class Handler : ICompositionRequestsHandler
         {

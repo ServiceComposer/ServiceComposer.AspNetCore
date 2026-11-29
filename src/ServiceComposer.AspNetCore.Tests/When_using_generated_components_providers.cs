@@ -13,7 +13,7 @@ namespace ServiceComposer.AspNetCore.Tests
 {
     public class When_using_generated_components_providers
     {
-        static SelfContainedWebApplicationFactoryWithWebHost<When_using_generated_components_providers> CreateFactory(Action<IServiceProvider> onConfigure = null)
+        static SelfContainedWebApplicationFactoryWithWebHost<When_using_generated_components_providers> CreateFactory(Action<IServiceProvider>? onConfigure = null)
         {
             return new SelfContainedWebApplicationFactoryWithWebHost<When_using_generated_components_providers>
             (
@@ -55,7 +55,7 @@ namespace ServiceComposer.AspNetCore.Tests
             var client = CreateFactory().CreateClient();
 
             var response = await client.GetAsync($"/raise-event/{expectedValue}");
-            var responseObj = JsonSerializer.Deserialize<TestModelWithEvent>(await response.Content.ReadAsStringAsync());
+            var responseObj = JsonSerializer.Deserialize<TestModelWithEvent>(await response.Content.ReadAsStringAsync())!;
 
             Assert.True(response.IsSuccessStatusCode);
             Assert.Equal(expectedValue, responseObj.Id);
@@ -69,7 +69,7 @@ namespace ServiceComposer.AspNetCore.Tests
             var client = CreateFactory().CreateClient();
 
             var response = await client.GetAsync($"/contract-less-handler/{expectedValue}");
-            var responseObj = JsonSerializer.Deserialize<TestModel>(await response.Content.ReadAsStringAsync());
+            var responseObj = JsonSerializer.Deserialize<TestModel>(await response.Content.ReadAsStringAsync())!;
 
             Assert.True(response.IsSuccessStatusCode);
             Assert.Equal(expectedValue, responseObj.Value);
@@ -78,10 +78,10 @@ namespace ServiceComposer.AspNetCore.Tests
         [Fact]
         public void Preview_handlers_are_registered()
         {
-            IServiceProvider container = null;
+            IServiceProvider? container = null;
             CreateFactory(sp => container = sp).CreateClient();
 
-            var previewHandlers = container.GetServices<IViewModelPreviewHandler>();
+            var previewHandlers = container!.GetServices<IViewModelPreviewHandler>();
 
             Assert.Single(previewHandlers.OfType<TestPreviewHandler>());
         }

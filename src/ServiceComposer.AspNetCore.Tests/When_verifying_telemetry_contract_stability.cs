@@ -29,7 +29,7 @@ namespace ServiceComposer.AspNetCore.Tests
                 if (field.IsLiteral && !field.IsInitOnly)
                 {
                     var key = string.IsNullOrEmpty(prefix) ? field.Name : $"{prefix}.{field.Name}";
-                    result[key] = (string)field.GetValue(null);
+                    result[key] = (string)field.GetValue(null)!;
                 }
             }
 

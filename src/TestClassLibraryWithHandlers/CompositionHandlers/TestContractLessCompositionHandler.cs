@@ -11,7 +11,7 @@ public class TestContractLessCompositionHandler(IHttpContextAccessor contextAcce
     [HttpGet("/contract-less-handler/{id}")]
     public Task MyMethod(int id)
     {
-        var model = contextAccessor.HttpContext.Request.GetComposedResponseModel();
+        var model = contextAccessor.HttpContext!.Request.GetComposedResponseModel();
         model.Value = id;
         
         return Task.CompletedTask;

@@ -28,7 +28,7 @@ namespace ServiceComposer.AspNetCore.Tests
                     {
                         options.TypesFilter = type =>
                         {
-                            if (type.Assembly.FullName.Contains("TestClassLibraryWithHandlers"))
+                            if (type.Assembly.FullName!.Contains("TestClassLibraryWithHandlers"))
                             {
                                 return true;
                             }
@@ -77,7 +77,7 @@ namespace ServiceComposer.AspNetCore.Tests
         }
 
 
-        static IConfiguration _customizationsThatAccessTheConfigurationConfig;
+        static IConfiguration? _customizationsThatAccessTheConfigurationConfig;
 
         class CustomizationsThatAccessTheConfiguration : IViewModelCompositionOptionsCustomization
         {
@@ -99,7 +99,7 @@ namespace ServiceComposer.AspNetCore.Tests
                     {
                         options.TypesFilter = type =>
                         {
-                            if (type.Assembly.FullName.Contains("TestClassLibraryWithHandlers"))
+                            if (type.Assembly.FullName!.Contains("TestClassLibraryWithHandlers"))
                             {
                                 return true;
                             }
@@ -151,7 +151,7 @@ namespace ServiceComposer.AspNetCore.Tests
                         {
                             options.TypesFilter = type =>
                             {
-                                if (type.Assembly.FullName.Contains("TestClassLibraryWithHandlers"))
+                                if (type.Assembly.FullName!.Contains("TestClassLibraryWithHandlers"))
                                 {
                                     return true;
                                 }
@@ -197,7 +197,7 @@ namespace ServiceComposer.AspNetCore.Tests
                     {
                         options.TypesFilter = type =>
                         {
-                            if (type.Assembly.FullName.Contains("TestClassLibraryWithHandlers"))
+                            if (type.Assembly.FullName!.Contains("TestClassLibraryWithHandlers"))
                             {
                                 return true;
                             }
@@ -238,7 +238,7 @@ namespace ServiceComposer.AspNetCore.Tests
         [Fact]
         public void ViewModel_preview_handlers_are_registered_automatically()
         {
-            IEnumerable<IViewModelPreviewHandler> expectedPreviewHandlers = null;
+            IEnumerable<IViewModelPreviewHandler>? expectedPreviewHandlers = null;
 
             // Arrange
             var client = new SelfContainedWebApplicationFactoryWithWebHost<When_using_assembly_scanner>
@@ -249,7 +249,7 @@ namespace ServiceComposer.AspNetCore.Tests
                     {
                         options.TypesFilter = type =>
                         {
-                            if (type.Assembly.FullName.Contains("TestClassLibraryWithHandlers"))
+                            if (type.Assembly.FullName!.Contains("TestClassLibraryWithHandlers"))
                             {
                                 return true;
                             }
@@ -300,7 +300,7 @@ namespace ServiceComposer.AspNetCore.Tests
         public void Endpoint_scoped_factories_are_registered_automatically()
         {
             // Arrange
-            TestEndpointScopedViewModelFactory expectedInstance = null;
+            TestEndpointScopedViewModelFactory? expectedInstance = null;
 
             var client = new SelfContainedWebApplicationFactoryWithWebHost<When_using_assembly_scanner>
             (
@@ -310,7 +310,7 @@ namespace ServiceComposer.AspNetCore.Tests
                     {
                         options.TypesFilter = type =>
                         {
-                            if (type.Assembly.FullName.Contains("TestClassLibraryWithHandlers"))
+                            if (type.Assembly.FullName!.Contains("TestClassLibraryWithHandlers"))
                             {
                                 return true;
                             }
@@ -361,7 +361,7 @@ namespace ServiceComposer.AspNetCore.Tests
                         options.ResponseSerialization.DefaultResponseCasing = ResponseCasing.PascalCase;
                         options.TypesFilter = type =>
                         {
-                            if (type.Assembly.FullName.Contains("TestClassLibraryWithHandlers"))
+                            if (type.Assembly.FullName!.Contains("TestClassLibraryWithHandlers"))
                             {
                                 return true;
                             }
@@ -396,7 +396,7 @@ namespace ServiceComposer.AspNetCore.Tests
             var response = await client.GetAsync($"/use-endpoint-scoped-factory/{expectedValue}");
 
             var responseString = await response.Content.ReadAsStringAsync();
-            var responseObj = JsonSerializer.Deserialize<TestModel>(responseString);
+            var responseObj = JsonSerializer.Deserialize<TestModel>(responseString)!;
 
             // Assert
             Assert.True(response.IsSuccessStatusCode);
@@ -417,7 +417,7 @@ namespace ServiceComposer.AspNetCore.Tests
                         options.ResponseSerialization.DefaultResponseCasing = ResponseCasing.PascalCase;
                         options.TypesFilter = type =>
                         {
-                            if (type.Assembly.FullName.Contains("TestClassLibraryWithHandlers"))
+                            if (type.Assembly.FullName!.Contains("TestClassLibraryWithHandlers"))
                             {
                                 return true;
                             }
@@ -453,7 +453,7 @@ namespace ServiceComposer.AspNetCore.Tests
             var response = await client.GetAsync($"/raise-event/{expectedValue}");
 
             var responseString = await response.Content.ReadAsStringAsync();
-            var responseObj = JsonSerializer.Deserialize<TestModelWithEvent>(responseString);
+            var responseObj = JsonSerializer.Deserialize<TestModelWithEvent>(responseString)!;
 
             // Assert
             Assert.True(response.IsSuccessStatusCode);
@@ -475,7 +475,7 @@ namespace ServiceComposer.AspNetCore.Tests
                         options.ResponseSerialization.DefaultResponseCasing = ResponseCasing.PascalCase;
                         options.TypesFilter = type =>
                         {
-                            if (type.Assembly.FullName.Contains("TestClassLibraryWithHandlers"))
+                            if (type.Assembly.FullName!.Contains("TestClassLibraryWithHandlers"))
                             {
                                 return true;
                             }
@@ -511,7 +511,7 @@ namespace ServiceComposer.AspNetCore.Tests
             var response = await client.GetAsync($"/contract-less-handler/{expectedValue}");
 
             var responseString = await response.Content.ReadAsStringAsync();
-            var responseObj = JsonSerializer.Deserialize<TestModel>(responseString);
+            var responseObj = JsonSerializer.Deserialize<TestModel>(responseString)!;
 
             // Assert
             Assert.True(response.IsSuccessStatusCode);

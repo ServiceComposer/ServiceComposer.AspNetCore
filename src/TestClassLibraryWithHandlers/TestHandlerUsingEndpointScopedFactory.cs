@@ -11,7 +11,7 @@ public class TestHandlerUsingEndpointScopedFactory : ICompositionRequestsHandler
     public Task Handle(HttpRequest request)
     {
         var vm = request.GetComposedResponseModel<TestModel>();
-        vm.Value = int.Parse(request.RouteValues["id"].ToString());
+        vm.Value = int.Parse((string)request.RouteValues["id"]!);
         
         return Task.CompletedTask;
     }
