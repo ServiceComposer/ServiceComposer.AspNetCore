@@ -917,7 +917,8 @@ public class CompositionHandlerWrapperGenerator : IIncrementalGenerator
 
     /// <summary>
     /// Appends the Bind* attributes for the properties of the user's handler class that have a model
-    /// binding attribute, and returns the statements that set them on the user's handler instance.
+    /// binding attribute, and returns the statements that set them, and the request context
+    /// properties, e.g. an HttpRequest one, on the user's handler instance.
     /// </summary>
     List<string> AppendPropertyBindings(SourceProductionContext context, Compilation compilation,
         INamedTypeSymbol userClass, StringBuilder builder, List<HandlerArgument> handlerArguments,
@@ -930,6 +931,13 @@ public class CompositionHandlerWrapperGenerator : IIncrementalGenerator
                 .FirstOrDefault(a => a.AttributeClass is not null && propertyBindingAttributes.ContainsKey(a.AttributeClass.ToDisplayString()));
             if (bindingAttribute is null)
             {
+                // Request context properties are set by type, with no attribute. Get-only ones,
+                // e.g. HttpRequest Request => accessor.HttpContext.Request, are left alone.
+                if (GetRequestContextValue(property.Type) is { } requestContextValue && CanBeSetByTheWrapper(property, compilation))
+                {
+                    assignments.Add($"userHandler.{property.Name} = {requestContextValue};");
+                }
+
                 continue;
             }
 
