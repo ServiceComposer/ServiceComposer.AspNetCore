@@ -217,7 +217,7 @@ public class OrderHandler : ICompositionRequestsHandler
 
 - Arguments are bound once per name and binding source. If the class and the method declare the same name and source, the method's attribute wins, as for other attributes.
 - Class-level binding attributes apply to composition handlers and route-based event subscribers. [Generic event handlers](events.md#generic-event-handlers) aren't bound to a route: no model is bound for them, and `GetArguments(this)` returns `null`.
-- [Contract-less composition handlers](contract-less-composition-requests-handlers.md) don't support them: their method only gets its parameters. The source generator ignores them, with an `SC004` warning: declare a method parameter instead.
+- [Contract-less composition handlers](contract-less-composition-requests-handlers.md) don't support them: their method only gets its parameters. The source generator ignores them, with an `SC004` warning: declare a method parameter, or a [bound property](contract-less-composition-requests-handlers.md#bound-properties), instead.
 
 ### Binding errors
 
