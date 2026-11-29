@@ -32,6 +32,7 @@ The syntax is nonetheless similar to ASP.NET controller actions. At compilation 
   - Can use the standard ASP.NET `From*` attributes to control model binding, including `[FromServices]` to resolve dependencies from the DI container
   - Can take [request context values](#request-context-parameters), such as the `HttpRequest`, as parameters
 - Properties of the class with a model binding attribute are [bound for every method](#bound-properties).
+- Settable properties of the class of a request context type, such as `HttpRequest`, [are set too](#request-context-properties).
 
 ### Known limitations
 
@@ -220,3 +221,67 @@ The generated class binds the properties, and sets them on the handler instance 
 - Bound properties must be instance properties with a setter accessible from the handler's assembly, not `init`-only. Otherwise, the generator reports an `SC006` error.
 
 Setting properties is safe because the handler class is registered as transient: each handler method gets a new instance for each request, so properties set for a method aren't visible to the others. Registering a contract-less handler class with another lifetime, with `AddServicesConfigurationHandler`, isn't supported when it has bound properties.
+
+### Request context properties
+
+_Available starting with v6.1.0_
+
+Properties of the [request context types](#request-context-parameters), with a setter accessible from the handler's assembly, are set with no attribute, before calling the handler method. All the methods of a class can use the request, with no need to declare it as a parameter of each:
+
+<!-- snippet: contract-less-handler-request-context-properties -->
+<a id='snippet-contract-less-handler-request-context-properties'></a>
+```cs
+[CompositionHandler]
+class HotelCompositionHandlers
+{
+    public HttpRequest Request { get; set; } = null!;
+
+    [FromRoute(Name = "id")]
+    public int HotelId { get; set; }
+
+    [HttpGet("/hotels/{id}")]
+    public Task Get()
+    {
+        var vm = Request.GetComposedResponseModel();
+        vm.HotelId = HotelId;
+        return Task.CompletedTask;
+    }
+
+    [HttpDelete("/hotels/{id}")]
+    public Task Delete()
+    {
+        Request.SetActionResult(new NoContentResult());
+        return Task.CompletedTask;
+    }
+}
+```
+<sup><a href='/src/Snippets/Contractless.CompositionHandlers/RequestContextPropertiesCompositionHandler.cs#L8-L32' title='Snippet source file'>snippet source</a> | <a href='#snippet-contract-less-handler-request-context-properties' title='Start of snippet'>anchor</a></sup>
+<!-- endSnippet -->
+
+Get-only properties, such as `HttpRequest Request => accessor.HttpContext.Request`, are left alone. A model binding attribute on a request context property is reported as an `SC005` error.
+
+Properties declared in base classes are set too, so a base class can expose the request, and helpers built on it, to the handlers that need them:
+
+<!-- snippet: contract-less-handler-request-context-base-class -->
+<a id='snippet-contract-less-handler-request-context-base-class'></a>
+```cs
+abstract class RequestAwareCompositionHandler
+{
+    public HttpRequest Request { get; set; } = null!;
+
+    protected dynamic ViewModel => Request.GetComposedResponseModel();
+}
+
+[CompositionHandler]
+class RoomCompositionHandlers : RequestAwareCompositionHandler
+{
+    [HttpGet("/rooms/{id}")]
+    public Task Get(int id)
+    {
+        ViewModel.RoomId = id;
+        return Task.CompletedTask;
+    }
+}
+```
+<sup><a href='/src/Snippets/Contractless.CompositionHandlers/RequestContextPropertiesCompositionHandler.cs#L34-L52' title='Snippet source file'>snippet source</a> | <a href='#snippet-contract-less-handler-request-context-base-class' title='Start of snippet'>anchor</a></sup>
+<!-- endSnippet -->
