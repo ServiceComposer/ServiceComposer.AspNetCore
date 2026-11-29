@@ -174,7 +174,7 @@ class ProductCompositionHandlers
 <sup><a href='/src/Snippets/Contractless.CompositionHandlers/RequestContextCompositionHandler.cs#L14-L38' title='Snippet source file'>snippet source</a> | <a href='#snippet-contract-less-handler-request-context-parameters' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
-The generated class passes the values to the method directly. A model binding attribute, such as `[FromQuery]`, on a parameter of one of these types is reported as an `SC005` error.
+The generated class passes the values to the method directly. A model binding attribute, such as `[FromQuery]`, on a parameter of one of these types is ignored, with an `SC005` warning. It will be an error from version 7.0.0.
 
 ### Bound properties
 
@@ -215,10 +215,10 @@ class OrdersCompositionHandlers
 The generated class binds the properties, and sets them on the handler instance before calling the method:
 
 - The usual model binding rules apply: binding errors return a `400`, and the `Name` argument of the attribute sets the bound name. Without it, the bound name is the property's.
-- A property and a method parameter with the same name and binding source share the binding. Binding the same value with different types is reported as an `SC007` error.
+- A property and a method parameter with the same name and binding source share the binding. Binding the same value with different types leaves the property unbound, with an `SC007` warning. It will be an error from version 7.0.0.
 - Properties without a model binding attribute aren't bound.
 - Properties declared in base classes are bound too.
-- Bound properties must be instance properties with a setter accessible from the handler's assembly, not `init`-only. Otherwise, the generator reports an `SC006` error.
+- Bound properties must be instance properties with a setter accessible from the handler's assembly, not `init`-only. Otherwise, the generator ignores them, with an `SC006` warning. It will be an error from version 7.0.0.
 
 Setting properties is safe because the handler class is registered as transient: each handler method gets a new instance for each request, so properties set for a method aren't visible to the others. Registering a contract-less handler class with another lifetime, with `AddServicesConfigurationHandler`, isn't supported when it has bound properties.
 
@@ -258,7 +258,7 @@ class HotelCompositionHandlers
 <sup><a href='/src/Snippets/Contractless.CompositionHandlers/RequestContextPropertiesCompositionHandler.cs#L8-L32' title='Snippet source file'>snippet source</a> | <a href='#snippet-contract-less-handler-request-context-properties' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
-Get-only properties, such as `HttpRequest Request => accessor.HttpContext.Request`, are left alone. A model binding attribute on a request context property is reported as an `SC005` error.
+Get-only properties, such as `HttpRequest Request => accessor.HttpContext.Request`, are left alone. A request context property with a model binding attribute isn't set, and gets an `SC005` warning. It will be an error from version 7.0.0.
 
 Properties declared in base classes are set too, so a base class can expose the request, and helpers built on it, to the handlers that need them:
 
