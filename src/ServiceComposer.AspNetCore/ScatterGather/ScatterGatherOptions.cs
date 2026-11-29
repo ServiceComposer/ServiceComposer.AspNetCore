@@ -6,7 +6,7 @@ namespace ServiceComposer.AspNetCore;
 
 public class ScatterGatherOptions
 {
-    public Type CustomAggregator
+    public Type? CustomAggregator
     {
         get;
         set
@@ -36,7 +36,7 @@ public class ScatterGatherOptions
     {
         if (CustomAggregator != null)
         {
-            return (IAggregator)httpContext.RequestServices.GetService(CustomAggregator)
+            return (IAggregator?)httpContext.RequestServices.GetService(CustomAggregator)
                    ?? throw new InvalidOperationException($"The requested custom aggregator {CustomAggregator} cannot be resolved. Is it registered in the ServiceCollection?.");
         }
 

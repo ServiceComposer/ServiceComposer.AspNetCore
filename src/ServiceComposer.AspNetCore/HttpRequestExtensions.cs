@@ -12,7 +12,7 @@ namespace ServiceComposer.AspNetCore
 
         public static dynamic GetComposedResponseModel(this HttpRequest request)
         {
-            return request.HttpContext.Items[ComposedResponseModelKey];
+            return request.HttpContext.Items[ComposedResponseModelKey]!;
         }
 
         public static T GetComposedResponseModel<T>(this HttpRequest request) where T : class
@@ -49,7 +49,7 @@ namespace ServiceComposer.AspNetCore
 
         public static ICompositionContext GetCompositionContext(this HttpRequest request)
         {
-            return (ICompositionContext)request.HttpContext.Items[CompositionContextKey];
+            return (ICompositionContext)request.HttpContext.Items[CompositionContextKey]!;
         }
     }
 }

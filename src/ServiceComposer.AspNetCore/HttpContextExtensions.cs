@@ -13,6 +13,6 @@ public static class HttpContextExtensions
         }
 
         context.Response.Headers.Append(ComposedRequestIdHeader.Key, requestId);
-        return requestId;
+        return requestId.ToString();
     }
 }

@@ -9,7 +9,7 @@ namespace ServiceComposer.AspNetCore
 {
     class CompositionOverControllersEndpointFilter(ILogger<CompositionOverControllersEndpointFilter> logger) : IEndpointFilter
     {
-        public async ValueTask<object> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
+        public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
         {
             var httpContext = context.HttpContext;
             var routes = httpContext.RequestServices.GetRequiredService<CompositionOverControllersRoutes>();
@@ -45,7 +45,7 @@ namespace ServiceComposer.AspNetCore
             // The composed view model is discarded.
             var canCarryViewModel = CompositionOverControllersComposer.CanCarryViewModel(actionResult, out var controllerModel);
 
-            object viewModel;
+            object? viewModel;
             try
             {
                 // The model the controller action returned, if any, is the view model the handlers compose into

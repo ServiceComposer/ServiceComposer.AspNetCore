@@ -30,7 +30,7 @@ public class ScatterGatherConfiguration
 
     internal void RegisterKnownGatherers()
     {
-        AddGathererFactory("http", (section, provider) => new HttpGatherer(section["Key"], section["DestinationUrl"])
+        AddGathererFactory("http", (section, provider) => new HttpGatherer(section["Key"]!, section["DestinationUrl"]!)
         {
             IgnoreDownstreamRequestErrors = section.GetValue<bool>("IgnoreDownstreamRequestErrors")
         });

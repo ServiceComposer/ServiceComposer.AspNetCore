@@ -14,11 +14,11 @@ namespace ServiceComposer.AspNetCore
 {
     public partial class ViewModelCompositionOptions
     {
-        readonly IConfiguration _configuration;
+        readonly IConfiguration? _configuration;
         readonly CompositionMetadataRegistry _compositionMetadataRegistry = new CompositionMetadataRegistry();
         readonly CompositionOverControllersRoutes _compositionOverControllersRoutes = new CompositionOverControllersRoutes();
 
-        internal ViewModelCompositionOptions(IServiceCollection services, IConfiguration configuration = null)
+        internal ViewModelCompositionOptions(IServiceCollection services, IConfiguration? configuration = null)
         {
             _configuration = configuration;
             Services = services;
@@ -92,7 +92,7 @@ namespace ServiceComposer.AspNetCore
                 componentsProvider.Customize(this);
             }
 
-            List<Type> allTypes = null;
+            List<Type>? allTypes = null;
             if (AssemblyScanner.IsEnabled)
             {
                 AddTypesRegistrationHandler(
@@ -219,7 +219,7 @@ namespace ServiceComposer.AspNetCore
                 var optionsCustomizations = allTypes.Where(t => !t.IsAbstract && typeof(IViewModelCompositionOptionsCustomization).IsAssignableFrom(t));
                 foreach (var optionsCustomization in optionsCustomizations)
                 {
-                    var oc = (IViewModelCompositionOptionsCustomization)Activator.CreateInstance(optionsCustomization);
+                    var oc = (IViewModelCompositionOptionsCustomization)Activator.CreateInstance(optionsCustomization)!;
                     Debug.Assert(oc != null, nameof(oc) + " != null");
                     oc.Customize(this);
                 }
@@ -372,15 +372,15 @@ namespace ServiceComposer.AspNetCore
             MethodInfo method;
             if (typeof(ICompositionRequestsHandler).IsAssignableFrom(componentType))
             {
-                method = componentType.GetMethod(nameof(ICompositionRequestsHandler.Handle));
+                method = componentType.GetMethod(nameof(ICompositionRequestsHandler.Handle))!;
             }
             else if (typeof(ICompositionEventsSubscriber).IsAssignableFrom(componentType))
             {
-                method = componentType.GetMethod(nameof(ICompositionEventsSubscriber.Subscribe));
+                method = componentType.GetMethod(nameof(ICompositionEventsSubscriber.Subscribe))!;
             }
             else if (typeof(IEndpointScopedViewModelFactory).IsAssignableFrom(componentType))
             {
-                method = componentType.GetMethod(nameof(IEndpointScopedViewModelFactory.CreateViewModel));
+                method = componentType.GetMethod(nameof(IEndpointScopedViewModelFactory.CreateViewModel))!;
             }
             else
             {

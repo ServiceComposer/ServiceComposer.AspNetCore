@@ -15,7 +15,7 @@ namespace ServiceComposer.AspNetCore
         static async Task RunHandlerWithSpan(ICompositionRequestsHandler handler, HttpRequest request)
         {
             var handlerType = handler.GetType();
-            Activity activity = null;
+            Activity? activity = null;
 
             if (CompositionTelemetry.ActivitySource.HasListeners())
             {
@@ -137,7 +137,7 @@ namespace ServiceComposer.AspNetCore
 
         // A view model, e.g. the model a controller action returned when composing over controllers,
         // replaces the one the view model factories would create
-        internal static async Task<object> HandleComposableRequest(HttpContext context, CompositionContext compositionContext, Type[] componentsTypes, object viewModel = null)
+        internal static async Task<object?> HandleComposableRequest(HttpContext context, CompositionContext compositionContext, Type[] componentsTypes, object? viewModel = null)
         {
             var request = context.Request;
 

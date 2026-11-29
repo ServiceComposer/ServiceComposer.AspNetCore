@@ -178,7 +178,7 @@ namespace ServiceComposer.AspNetCore
                 "Model",
                 "IsModelSet",
                 "ModelState"})]
-        public static System.Threading.Tasks.Task<System.ValueTuple<T, bool, Microsoft.AspNetCore.Mvc.ModelBinding.ModelStateDictionary>> TryBind<T>(this Microsoft.AspNetCore.Http.HttpRequest request)
+        public static System.Threading.Tasks.Task<System.ValueTuple<T?, bool, Microsoft.AspNetCore.Mvc.ModelBinding.ModelStateDictionary>> TryBind<T>(this Microsoft.AspNetCore.Http.HttpRequest request)
             where T : new() { }
     }
     public interface IAggregator
@@ -285,24 +285,24 @@ namespace ServiceComposer.AspNetCore
     }
     public static class ScatterGatherEndpointBuilderExtensions
     {
-        public static System.Collections.Generic.IReadOnlyList<Microsoft.AspNetCore.Builder.IEndpointConventionBuilder> MapScatterGather(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder builder, Microsoft.Extensions.Configuration.IConfiguration configuration, System.Action<string, ServiceComposer.AspNetCore.ScatterGatherOptions> customize = null) { }
+        public static System.Collections.Generic.IReadOnlyList<Microsoft.AspNetCore.Builder.IEndpointConventionBuilder> MapScatterGather(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder builder, Microsoft.Extensions.Configuration.IConfiguration configuration, System.Action<string, ServiceComposer.AspNetCore.ScatterGatherOptions>? customize = null) { }
         public static Microsoft.AspNetCore.Builder.IEndpointConventionBuilder MapScatterGather(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder builder, string template, ServiceComposer.AspNetCore.ScatterGatherOptions options) { }
     }
     public class ScatterGatherOptions
     {
         public ScatterGatherOptions() { }
-        public System.Type CustomAggregator { get; set; }
+        public System.Type? CustomAggregator { get; set; }
         public System.Collections.Generic.IList<ServiceComposer.AspNetCore.IGatherer> Gatherers { get; set; }
         public bool UseOutputFormatters { get; set; }
     }
     public static class ScatterGatherServiceCollectionExtensions
     {
-        public static Microsoft.Extensions.DependencyInjection.IServiceCollection AddScatterGather(this Microsoft.Extensions.DependencyInjection.IServiceCollection services, System.Action<ServiceComposer.AspNetCore.ScatterGatherConfiguration> configure = null) { }
+        public static Microsoft.Extensions.DependencyInjection.IServiceCollection AddScatterGather(this Microsoft.Extensions.DependencyInjection.IServiceCollection services, System.Action<ServiceComposer.AspNetCore.ScatterGatherConfiguration>? configure = null) { }
     }
     public static class ServiceCollectionExtensions
     {
-        public static void AddViewModelComposition(this Microsoft.Extensions.DependencyInjection.IServiceCollection services, Microsoft.Extensions.Configuration.IConfiguration configuration = null) { }
-        public static void AddViewModelComposition(this Microsoft.Extensions.DependencyInjection.IServiceCollection services, System.Action<ServiceComposer.AspNetCore.ViewModelCompositionOptions> config, Microsoft.Extensions.Configuration.IConfiguration configuration = null) { }
+        public static void AddViewModelComposition(this Microsoft.Extensions.DependencyInjection.IServiceCollection services, Microsoft.Extensions.Configuration.IConfiguration? configuration = null) { }
+        public static void AddViewModelComposition(this Microsoft.Extensions.DependencyInjection.IServiceCollection services, System.Action<ServiceComposer.AspNetCore.ViewModelCompositionOptions>? config, Microsoft.Extensions.Configuration.IConfiguration? configuration = null) { }
     }
     public class ViewModelCompositionOptions
     {

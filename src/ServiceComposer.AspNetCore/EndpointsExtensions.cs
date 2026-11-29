@@ -1,4 +1,6 @@
-﻿using System;
+﻿using System.Diagnostics.CodeAnalysis;
+using Microsoft.Extensions.Logging.Abstractions;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.AspNetCore.Authorization;
@@ -34,10 +36,10 @@ namespace ServiceComposer.AspNetCore
             var compositionMetadataRegistry =
                 endpoints.ServiceProvider.GetRequiredService<CompositionMetadataRegistry>();
 
-            var logger = endpoints.ServiceProvider.GetService<ILoggerFactory>()?.CreateLogger(typeof(EndpointsExtensions));
+            var logger = endpoints.ServiceProvider.GetService<ILoggerFactory>()?.CreateLogger(typeof(EndpointsExtensions)) ?? NullLogger.Instance;
             var applicationServices = endpoints.ServiceProvider;
 
-            logger?.LogDebug("{ComponentCount} composition component(s) registered.", compositionMetadataRegistry.Components.Count);
+            logger.LogDebug("{ComponentCount} composition component(s) registered.", compositionMetadataRegistry.Components.Count);
 
             var dataSource = endpoints.DataSources.OfType<CompositionEndpointDataSource>().FirstOrDefault();
             if (dataSource == null)
@@ -130,11 +132,6 @@ namespace ServiceComposer.AspNetCore
         // get a 404, or a 405 if a GET composition handler shares the path.
         static void WarnAboutUnmappedWriteRoutes(CompositionMetadataRegistry compositionMetadataRegistry, ILogger logger)
         {
-            if (logger == null)
-            {
-                return;
-            }
-
             var writeComponents = compositionMetadataRegistry.Components
                 .Select(component => (Type: component.Key, Attributes: component.Value
                     .OfType<HttpMethodAttribute>()
@@ -181,7 +178,7 @@ namespace ServiceComposer.AspNetCore
                     && CompositionOverControllersOptions.CanComposeOver(existingEndpoint))
                 {
                     EnsureComponentsMetadataIsApplied(componentsGroup, HttpMethods.Get, existingEndpoint);
-                    logger?.LogDebug("{ComponentCount} composition component(s) registered to compose over the controller at GET {Template}.",
+                    logger.LogDebug("{ComponentCount} composition component(s) registered to compose over the controller at GET {Template}.",
                         componentsGroup.Count(), componentsGroup.Key);
                     compositionOverControllerGetComponents[componentsGroup.Key] = ExtractComponentsWithMetadata(componentsGroup);
                 }
@@ -214,7 +211,7 @@ namespace ServiceComposer.AspNetCore
                     && CompositionOverControllersOptions.CanComposeOver(existingEndpoint))
                 {
                     EnsureComponentsMetadataIsApplied(componentsGroup, HttpMethods.Post, existingEndpoint);
-                    logger?.LogDebug("{ComponentCount} composition component(s) registered to compose over the controller at POST {Template}.",
+                    logger.LogDebug("{ComponentCount} composition component(s) registered to compose over the controller at POST {Template}.",
                         componentsGroup.Count(), componentsGroup.Key);
                     compositionOverControllerPostComponents[componentsGroup.Key] = ExtractComponentsWithMetadata(componentsGroup);
                 }
@@ -290,7 +287,7 @@ namespace ServiceComposer.AspNetCore
             IGrouping<string, (Type ComponentType, IReadOnlyList<object> Metadata, string Template)> componentsGroup,
             string httpMethod,
             ICollection<EndpointDataSource> dataSources,
-            bool useCaseInsensitiveRouteMatching, out Endpoint endpoint)
+            bool useCaseInsensitiveRouteMatching, [NotNullWhen(true)] out Endpoint? endpoint)
         {
             endpoint = dataSources
                 .Where(dataSource => dataSource is not CompositionEndpointDataSource)
@@ -401,7 +398,7 @@ namespace ServiceComposer.AspNetCore
                     .ToArray();
                 if (componentsAllowingAnonymous.Length > 0)
                 {
-                    logger?.LogWarning("[AllowAnonymous] on {ComponentsAllowingAnonymous} is ignored for {HttpMethods} {Template}, " +
+                    logger.LogWarning("[AllowAnonymous] on {ComponentsAllowingAnonymous} is ignored for {HttpMethods} {Template}, " +
                                        "since authorization is required by {ComponentsRequiringAuthorization}: the most restrictive requirements apply to the route.",
                         string.Join(", ", componentsAllowingAnonymous),
                         string.Join(", ", methodMetadata.HttpMethods),
@@ -436,10 +433,13 @@ namespace ServiceComposer.AspNetCore
                         .Select(a =>
                         {
                             var template = RouteTemplates.Normalize(a.Template);
-                            return (component.Key, component.Value, useCaseInsensitiveRouteMatching
+                            return (component.Key, component.Value, Template: useCaseInsensitiveRouteMatching
                                 ? template?.ToLowerInvariant()
                                 : template);
-                        }).ToArray();
+                        })
+                        .Where(c => c.Template != null)
+                        .Select(c => (c.Key, c.Value, c.Template!))
+                        .ToArray();
 
                     // var groupsCount = componentsAndTemplate.GroupBy(c => c.Item3).Count();
                     // if (groupsCount != componentsAndTemplate.Length)
@@ -449,7 +449,6 @@ namespace ServiceComposer.AspNetCore
 
                     return componentsAndTemplate;
                 })
-                .Where(component => component.Template != null)
                 .GroupBy(component => component.Template)
                 .Where(componentsGroup => HasCompositionHandlers<TAttribute>(componentsGroup, logger))
                 .ToArray();
@@ -471,7 +470,7 @@ namespace ServiceComposer.AspNetCore
             }
 
             var httpMethods = componentsGroup.First().Metadata.OfType<TAttribute>().First().HttpMethods;
-            logger?.LogWarning("No composition handler is registered for {HttpMethods} /{Template}, so the route isn't mapped, " +
+            logger.LogWarning("No composition handler is registered for {HttpMethods} /{Template}, so the route isn't mapped, " +
                                "and these components never run for it: {Components}. Check the template for typos, or add a composition handler for the route.",
                 string.Join(", ", httpMethods),
                 componentsGroup.Key,

@@ -33,7 +33,7 @@ public static class ScatterGatherEndpointBuilderExtensions
 
             async Task GatherAndAdd(IGatherer gatherer)
             {
-                Activity activity = null;
+                Activity? activity = null;
 
                 if (CompositionTelemetry.ScatterGatherActivitySource.HasListeners())
                 {
@@ -113,7 +113,7 @@ public static class ScatterGatherEndpointBuilderExtensions
     /// A read-only list of <see cref="IEndpointConventionBuilder"/> instances — one per route
     /// defined in <paramref name="configuration"/>.
     /// </returns>
-    public static IReadOnlyList<IEndpointConventionBuilder> MapScatterGather(this IEndpointRouteBuilder builder, IConfiguration configuration, Action<string, ScatterGatherOptions> customize = null)
+    public static IReadOnlyList<IEndpointConventionBuilder> MapScatterGather(this IEndpointRouteBuilder builder, IConfiguration configuration, Action<string, ScatterGatherOptions>? customize = null)
     {
         var routeSections = configuration.GetChildren().ToList();
         if (routeSections.Count == 0)
@@ -132,7 +132,8 @@ public static class ScatterGatherEndpointBuilderExtensions
         var result = new List<IEndpointConventionBuilder>(routeSections.Count);
         foreach (var routeSection in routeSections)
         {
-            var template = routeSection["Template"];
+            var template = routeSection["Template"]
+                ?? throw new InvalidOperationException($"The scatter-gather route section '{routeSection.Path}' has no Template.");
             var useOutputFormatters = routeSection.GetValue<bool>("UseOutputFormatters");
 
             var gatherers = routeSection

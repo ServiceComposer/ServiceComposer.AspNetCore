@@ -21,10 +21,10 @@ namespace ServiceComposer.AspNetCore
                 throw ModelBindingProblem.CreateException(typeof(T), binderResult.ModelState);
             }
 
-            return binderResult.Model;
+            return binderResult.Model!;
         }
 
-        public static Task<(T Model, bool IsModelSet, ModelStateDictionary ModelState)> TryBind<T>(
+        public static Task<(T? Model, bool IsModelSet, ModelStateDictionary ModelState)> TryBind<T>(
             this HttpRequest request) where T : new()
         {
             var context = request.HttpContext;

@@ -1,5 +1,4 @@
-﻿#nullable enable
-using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Http;
 
 namespace ServiceComposer.AspNetCore
 {

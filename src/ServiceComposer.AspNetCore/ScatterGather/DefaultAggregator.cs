@@ -23,7 +23,7 @@ class DefaultAggregator : IAggregator
             }
             else
             {
-                allNodes.Add(JsonSerializer.SerializeToNode(node));
+                allNodes.Add(JsonSerializer.SerializeToNode(node)!);
             }
         }
     }

@@ -9,7 +9,7 @@ namespace ServiceComposer.AspNetCore;
 public abstract class Gatherer<T>(string key) : IGatherer
     where T : class
 {
-    static string ValidateKey(string value, [CallerArgumentExpression(nameof(value))] string name = null)
+    static string ValidateKey(string value, [CallerArgumentExpression(nameof(value))] string? name = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(value, name);
         return value;
