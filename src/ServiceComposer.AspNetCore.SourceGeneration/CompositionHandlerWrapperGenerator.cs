@@ -794,10 +794,10 @@ public class CompositionHandlerWrapperGenerator : IIncrementalGenerator
     {
         var descriptor = new DiagnosticDescriptor(
             id: "SC005",
-            title: "Request context values can't be model bound",
-            messageFormat: "{0} can't be applied to {1}, of type {2}: request context values get the current request's value, and aren't model bound",
+            title: "Model binding attributes on request context values are ignored",
+            messageFormat: "{0} on {1}, of type {2}, is ignored: request context values get the current request's value, and aren't model bound. This will be an error from version 7.0.0.",
             category: "CodeGeneration",
-            defaultSeverity: DiagnosticSeverity.Error,
+            defaultSeverity: DiagnosticSeverity.Warning,
             isEnabledByDefault: true);
 
         return Diagnostic.Create(descriptor, location, attribute, target, type);
@@ -957,10 +957,10 @@ public class CompositionHandlerWrapperGenerator : IIncrementalGenerator
             {
                 var descriptor = new DiagnosticDescriptor(
                     id: "SC006",
-                    title: "Bound properties must be settable",
-                    messageFormat: "{0} can't be applied to the {1} property: bound properties must be instance properties with a setter, not init-only, accessible from the composition handler's assembly",
+                    title: "Bound properties that can't be set are ignored",
+                    messageFormat: "{0} on the {1} property is ignored: bound properties must be instance properties with a setter, not init-only, accessible from the composition handler's assembly. This will be an error from version 7.0.0.",
                     category: "CodeGeneration",
-                    defaultSeverity: DiagnosticSeverity.Error,
+                    defaultSeverity: DiagnosticSeverity.Warning,
                     isEnabledByDefault: true);
                 ReportOnce(context, reportedDiagnostics, Diagnostic.Create(descriptor, location, attributeName, property.Name));
                 continue;
@@ -985,10 +985,10 @@ public class CompositionHandlerWrapperGenerator : IIncrementalGenerator
             {
                 var descriptor = new DiagnosticDescriptor(
                     id: "SC007",
-                    title: "A property and a parameter bind the same value with different types",
-                    messageFormat: "The {0} property and the {1} parameter both bind {2}, with different types: bind it once, as a property or as a parameter",
+                    title: "Properties binding the same value as a parameter with a different type are ignored",
+                    messageFormat: "The {0} property isn't bound: it and the {1} parameter both bind {2}, with different types. Bind it once, as a property or as a parameter. This will be an error from version 7.0.0.",
                     category: "CodeGeneration",
-                    defaultSeverity: DiagnosticSeverity.Error,
+                    defaultSeverity: DiagnosticSeverity.Warning,
                     isEnabledByDefault: true);
                 var boundValue = bindingSource == "BindingSource.Body" ? "the request body" : $"'{modelName}' from {bindingSource.Replace("BindingSource.", "")}";
                 context.ReportDiagnostic(Diagnostic.Create(descriptor, location, property.Name, conflictingParameter.Name, boundValue));

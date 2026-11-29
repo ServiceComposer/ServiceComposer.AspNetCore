@@ -167,7 +167,7 @@ public class Tester
     }
 
     [Fact]
-    public void Model_binding_attributes_on_request_context_parameters_are_errors()
+    public void Model_binding_attributes_on_request_context_parameters_are_ignored_with_a_warning()
     {
         const string source = """
             using System.Threading;
@@ -188,12 +188,12 @@ public class Tester
         GeneratorDriver driver = CSharpGeneratorDriver.Create(new CompositionHandlerWrapperGenerator());
         driver = driver.RunGeneratorsAndUpdateCompilation(CreateCompilation(source), out var outputCompilation, out var diagnostics);
 
-        var error = Assert.Single(diagnostics);
-        Assert.Equal("SC005", error.Id);
-        Assert.Equal(DiagnosticSeverity.Error, error.Severity);
-        Assert.Contains("cancellationToken", error.GetMessage());
+        var warning = Assert.Single(diagnostics);
+        Assert.Equal("SC005", warning.Id);
+        Assert.Equal(DiagnosticSeverity.Warning, warning.Severity);
+        Assert.Contains("cancellationToken", warning.GetMessage());
 
-        // The wrapper is generated anyway, passing the request's token, not to add more errors
+        // The attribute is ignored: the wrapper passes the request's token
         var generatedSource = driver.GetRunResult().GeneratedTrees[0].ToString();
         Assert.Contains("request.HttpContext.RequestAborted", generatedSource);
         Assert.DoesNotContain("BindFromQuery", generatedSource);
@@ -201,7 +201,7 @@ public class Tester
     }
 
     [Fact]
-    public void Bound_properties_that_cant_be_set_are_errors_reported_once_per_property()
+    public void Bound_properties_that_cant_be_set_are_ignored_with_a_warning_reported_once_per_property()
     {
         const string source = """
             using System.Threading.Tasks;
@@ -229,10 +229,10 @@ public class Tester
         GeneratorDriver driver = CSharpGeneratorDriver.Create(new CompositionHandlerWrapperGenerator());
         driver = driver.RunGeneratorsAndUpdateCompilation(CreateCompilation(source), out var outputCompilation, out var diagnostics);
 
-        // Two handler methods, one error per property
+        // Two handler methods, one warning per property
         Assert.Equal(4, diagnostics.Length);
         Assert.All(diagnostics, d => Assert.Equal("SC006", d.Id));
-        Assert.All(diagnostics, d => Assert.Equal(DiagnosticSeverity.Error, d.Severity));
+        Assert.All(diagnostics, d => Assert.Equal(DiagnosticSeverity.Warning, d.Severity));
         Assert.Equal(["GetterOnly", "InitOnly", "PrivateSetter", "Static"],
             diagnostics.Select(d => new[] { "GetterOnly", "InitOnly", "PrivateSetter", "Static" }.Single(name => d.GetMessage().Contains($"the {name} property"))).Order());
         Assert.All(driver.GetRunResult().GeneratedTrees, tree => Assert.DoesNotContain("BindFromQuery", tree.ToString()));
@@ -240,7 +240,7 @@ public class Tester
     }
 
     [Fact]
-    public void A_property_and_a_parameter_binding_the_same_value_with_different_types_are_an_error()
+    public void A_property_binding_the_same_value_as_a_parameter_with_a_different_type_is_ignored_with_a_warning()
     {
         const string source = """
             using System.Threading.Tasks;
@@ -264,10 +264,15 @@ public class Tester
             """;
 
         GeneratorDriver driver = CSharpGeneratorDriver.Create(new CompositionHandlerWrapperGenerator());
-        driver = driver.RunGeneratorsAndUpdateCompilation(CreateCompilation(source), out _, out var diagnostics);
+        driver = driver.RunGeneratorsAndUpdateCompilation(CreateCompilation(source), out var outputCompilation, out var diagnostics);
 
         Assert.Equal(2, diagnostics.Length);
         Assert.All(diagnostics, d => Assert.Equal("SC007", d.Id));
+        Assert.All(diagnostics, d => Assert.Equal(DiagnosticSeverity.Warning, d.Severity));
+        Assert.Empty(outputCompilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error));
+        var generatedSource = driver.GetRunResult().GeneratedTrees[0].ToString();
+        Assert.DoesNotContain("userHandler.Page", generatedSource);
+        Assert.DoesNotContain("userHandler.Item", generatedSource);
         Assert.Contains(diagnostics, d => d.GetMessage().Contains("'Page' from Query"));
         Assert.Contains(diagnostics, d => d.GetMessage().Contains("the request body"));
     }
@@ -300,7 +305,7 @@ public class Tester
     }
 
     [Fact]
-    public void Model_binding_attributes_on_request_context_properties_are_errors()
+    public void Model_binding_attributes_on_request_context_properties_are_ignored_with_a_warning()
     {
         const string source = """
             using System.Threading.Tasks;
@@ -323,9 +328,10 @@ public class Tester
         GeneratorDriver driver = CSharpGeneratorDriver.Create(new CompositionHandlerWrapperGenerator());
         driver = driver.RunGeneratorsAndUpdateCompilation(CreateCompilation(source), out _, out var diagnostics);
 
-        var error = Assert.Single(diagnostics);
-        Assert.Equal("SC005", error.Id);
-        Assert.Contains("the Request property", error.GetMessage());
+        var warning = Assert.Single(diagnostics);
+        Assert.Equal("SC005", warning.Id);
+        Assert.Equal(DiagnosticSeverity.Warning, warning.Severity);
+        Assert.Contains("the Request property", warning.GetMessage());
     }
 
     static string ReadComponentsProvidersTestFile(string fileName) =>
