@@ -28,7 +28,7 @@ namespace ServiceComposer.AspNetCore.Tests
         {
             // Arrange
             var expectedStatusCode = HttpStatusCode.Forbidden;
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<When_setting_custom_http_status_code>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<When_setting_custom_http_status_code>
             (
                 configureServices: services =>
                 {
@@ -49,7 +49,8 @@ namespace ServiceComposer.AspNetCore.Tests
                         builder.MapControllers();
                     });
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             // Act
             var composedResponse = await client.GetAsync("/sample/1");

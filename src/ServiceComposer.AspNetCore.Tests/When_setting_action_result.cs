@@ -53,7 +53,7 @@ namespace ServiceComposer.AspNetCore.Tests
         public async Task Returns_expected_bad_request_using_output_formatters()
         {
             // Arrange
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -73,7 +73,8 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             // Act
             var response = await client.GetAsync("/sample/1");
@@ -99,7 +100,7 @@ namespace ServiceComposer.AspNetCore.Tests
             async Task Function()
             {
                 // Arrange
-                var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+                await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
                 (
                     configureServices: services =>
                     {
@@ -119,7 +120,8 @@ namespace ServiceComposer.AspNetCore.Tests
                         app.UseRouting();
                         app.UseEndpoints(builder => builder.MapCompositionHandlers());
                     }
-                ).CreateClient();
+                );
+                var client = factory.CreateClient();
 
                 // Act
                 _ = await client.GetAsync("/sample/1");

@@ -55,7 +55,7 @@ namespace ServiceComposer.AspNetCore.Tests
         public async Task Both_composition_endpoint_and_Mvc_endpoint_return_expected_values()
         {
             // Arrange
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -77,7 +77,8 @@ namespace ServiceComposer.AspNetCore.Tests
                         builder.MapControllers();
                     });
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             client.DefaultRequestHeaders.Add("Accept-Casing", "casing/pascal");
 
@@ -102,7 +103,7 @@ namespace ServiceComposer.AspNetCore.Tests
         public async Task Both_composition_endpoint_and_Mvc_endpoint_return_expected_values_using_output_formatters()
         {
             // Arrange
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -125,7 +126,8 @@ namespace ServiceComposer.AspNetCore.Tests
                         builder.MapControllers();
                     });
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             // Act
             var composedResponse = await client.GetAsync("/sample/1");

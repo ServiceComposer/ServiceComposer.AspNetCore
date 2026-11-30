@@ -57,7 +57,7 @@ namespace ServiceComposer.AspNetCore.Tests
 
         static async Task<string?> GetSource(Action<ViewModelCompositionOptions> registerFactories, ILoggerFactory? loggerFactory = null)
         {
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -78,7 +78,8 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             var response = await client.GetAsync("/sample/1");
 

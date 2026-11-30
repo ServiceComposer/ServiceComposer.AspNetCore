@@ -41,7 +41,7 @@ namespace ServiceComposer.AspNetCore.Tests
 
         static async Task<JsonObject> Get(Action<IServiceCollection> addMvc, string path, string? acceptCasing = null)
         {
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -60,7 +60,8 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             var request = new HttpRequestMessage(HttpMethod.Get, path);
             if (acceptCasing != null)

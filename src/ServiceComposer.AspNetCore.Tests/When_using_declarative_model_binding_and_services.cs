@@ -48,7 +48,7 @@ namespace ServiceComposer.AspNetCore.Tests
         public async Task Should_resolve_service_from_di_container()
         {
             // Arrange
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<When_using_endpoint_filters>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<When_using_endpoint_filters>
             (
                 configureServices: services =>
                 {
@@ -67,7 +67,8 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             // Act
             var response = await client.GetAsync("/sample/42");

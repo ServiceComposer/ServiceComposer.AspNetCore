@@ -56,7 +56,7 @@ namespace ServiceComposer.AspNetCore.Tests
         static async Task<ConcurrentDictionary<string, CompositionEndpointComponents>> ComponentsByRoute(Action<ViewModelCompositionOptions> register, params string[] requests)
         {
             var componentsByRoute = new ConcurrentDictionary<string, CompositionEndpointComponents>();
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<When_reading_composition_endpoint_components>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<When_reading_composition_endpoint_components>
             (
                 configureServices: services =>
                 {
@@ -74,7 +74,8 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseEndpoints(builder => builder.MapCompositionHandlers().Add(endpointBuilder =>
                         componentsByRoute[endpointBuilder.DisplayName!] = endpointBuilder.Metadata.OfType<CompositionEndpointComponents>().Single()));
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             foreach (var request in requests)
             {

@@ -33,7 +33,7 @@ namespace ServiceComposer.AspNetCore.Tests
             var expectedComposedRequestId = Guid.NewGuid().ToString();
 
             // Arrange
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<Get_with_matching_handler>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Get_with_matching_handler>
             (
                 configureServices: services =>
                 {
@@ -55,7 +55,8 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             client.DefaultRequestHeaders.Add("composed-request-id", expectedComposedRequestId);
 
@@ -77,7 +78,7 @@ namespace ServiceComposer.AspNetCore.Tests
             async Task Function()
             {
                 // Arrange
-                var client = new SelfContainedWebApplicationFactoryWithWebHost<Get_with_matching_handler>(configureServices: services =>
+                await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Get_with_matching_handler>(configureServices: services =>
                 {
                     services.AddViewModelComposition(options =>
                     {
@@ -91,7 +92,8 @@ namespace ServiceComposer.AspNetCore.Tests
                 {
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
-                }).CreateClient();
+                });
+                var client = factory.CreateClient();
 
                 // Act
                 await client.GetAsync("/empty-response/1");
@@ -106,7 +108,7 @@ namespace ServiceComposer.AspNetCore.Tests
             var expectedComposedRequestId = Guid.NewGuid().ToString();
 
             // Arrange
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<Get_with_matching_handler>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Get_with_matching_handler>
             (
                 configureServices: services =>
                 {
@@ -132,7 +134,8 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             client.DefaultRequestHeaders.Add("composed-request-id", expectedComposedRequestId);
 
@@ -155,7 +158,7 @@ namespace ServiceComposer.AspNetCore.Tests
             var expectedComposedRequestId = Guid.NewGuid().ToString();
 
             // Arrange
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<Get_with_matching_handler>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Get_with_matching_handler>
             (
                 configureServices: services =>
                 {
@@ -177,7 +180,8 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             client.DefaultRequestHeaders.Add("composed-request-id", expectedComposedRequestId);
 
