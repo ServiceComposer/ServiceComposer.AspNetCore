@@ -15,6 +15,10 @@ New to ServiceComposer and ViewModel Composition? Start with the [getting starte
 > [!NOTE]
 > If resources are shared across more than one handler, they must be [thread-safe](thread-safety.md).
 
+### Composition pipeline
+
+The steps a composition request goes through, from model binding to the response, and where each extension point runs, are described in the [composition pipeline](composition-pipeline.md) section.
+
 ### Composition handlers
 
 #### Routing
