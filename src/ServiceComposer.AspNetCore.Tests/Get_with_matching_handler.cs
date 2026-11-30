@@ -23,7 +23,7 @@ namespace ServiceComposer.AspNetCore.Tests
         public async Task Is_found()
         {
             // Arrange
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<Get_with_matching_handler>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Get_with_matching_handler>
             (
                 configureServices: services =>
                 {
@@ -39,7 +39,8 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             // Act
             var response = await client.GetAsync("/empty-response/1");

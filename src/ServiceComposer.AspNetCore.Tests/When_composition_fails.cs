@@ -29,7 +29,7 @@ namespace ServiceComposer.AspNetCore.Tests
             // Arrange
             var loggerFactory = TestLoggerFactory.Create(options => options.SetMinimumLevel(LogLevel.Error));
 
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -46,7 +46,8 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             // Act
             await Assert.ThrowsAsync<InvalidOperationException>(() => client.GetAsync("/failing/1"));

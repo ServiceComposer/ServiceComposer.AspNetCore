@@ -13,7 +13,7 @@ namespace ServiceComposer.AspNetCore.Tests
         public async Task Return_404()
         {
             // Arrange
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<Get_with_no_matching_handlers>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Get_with_no_matching_handlers>
             (
                 configureServices: services =>
                 {
@@ -28,7 +28,8 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             // Act
             var response = await client.GetAsync("/not-valid/1");

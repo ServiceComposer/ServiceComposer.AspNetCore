@@ -31,7 +31,7 @@ namespace ServiceComposer.AspNetCore.Tests
         [Fact]
         public async Task Conventions_resolve_application_services_when_the_endpoints_are_built()
         {
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<When_conventions_read_application_services>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<When_conventions_read_application_services>
             (
                 configureServices: services =>
                 {
@@ -52,7 +52,8 @@ namespace ServiceComposer.AspNetCore.Tests
                         endpointBuilder.Metadata.Add(new ValueFromConvention(dependency?.Value));
                     }));
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
             client.DefaultRequestHeaders.Add("Accept-Casing", "casing/pascal");
 
             var response = await client.GetStringAsync("/application-services/1");

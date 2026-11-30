@@ -58,7 +58,7 @@ namespace ServiceComposer.AspNetCore.Tests
         public async Task Invokes_only_subscribers_with_the_expected_template()
         {
             // Arrange
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<Get_request_and_subscribers_with_different_templates>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Get_request_and_subscribers_with_different_templates>
             (
                 configureServices: services =>
                 {
@@ -76,7 +76,8 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             client.DefaultRequestHeaders.Add("Accept-Casing", "casing/pascal");
             // Act
