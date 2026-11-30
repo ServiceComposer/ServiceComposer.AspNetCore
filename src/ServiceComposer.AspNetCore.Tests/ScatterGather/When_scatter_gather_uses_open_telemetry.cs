@@ -43,7 +43,7 @@ public class When_scatter_gather_uses_open_telemetry
         var capturedActivities = new ConcurrentBag<Activity>();
         using var listener = CreateActivityListener(capturedActivities);
 
-        var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+        await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
         (
             configureServices: services => services.AddRouting(),
             configure: app =>
@@ -57,7 +57,8 @@ public class When_scatter_gather_uses_open_telemetry
                     });
                 });
             }
-        ).CreateClient();
+        );
+        var client = factory.CreateClient();
 
         // Act
         var response = await client.GetAsync("/samples");
@@ -83,7 +84,7 @@ public class When_scatter_gather_uses_open_telemetry
         var capturedActivities = new ConcurrentBag<Activity>();
         using var listener = CreateActivityListener(capturedActivities);
 
-        var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+        await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
         (
             configureServices: services => services.AddRouting(),
             configure: app =>
@@ -97,7 +98,8 @@ public class When_scatter_gather_uses_open_telemetry
                     });
                 });
             }
-        ).CreateClient();
+        );
+        var client = factory.CreateClient();
 
         // Act
         await Assert.ThrowsAsync<InvalidOperationException>(() => client.GetAsync("/samples"));
