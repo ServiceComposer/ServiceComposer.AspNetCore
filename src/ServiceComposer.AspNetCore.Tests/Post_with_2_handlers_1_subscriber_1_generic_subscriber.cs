@@ -89,7 +89,7 @@ namespace ServiceComposer.AspNetCore.Tests
             var expectedString = "this is a string value";
             var expectedNumber = 32;
 
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -109,7 +109,8 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             dynamic model = new ExpandoObject();
             model.AString = expectedString;

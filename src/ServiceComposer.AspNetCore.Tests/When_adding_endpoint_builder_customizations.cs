@@ -27,7 +27,7 @@ namespace ServiceComposer.AspNetCore.Tests
             Action<EndpointBuilder> convention = builder => invoked = true;
 
             // Arrange
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -50,7 +50,8 @@ namespace ServiceComposer.AspNetCore.Tests
                         conventionBuilder.Add(convention);
                     });
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             // Act
             var response = await client.GetAsync("/sample/1");

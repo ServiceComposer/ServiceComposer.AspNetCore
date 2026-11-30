@@ -42,7 +42,7 @@ namespace ServiceComposer.AspNetCore.Tests
         public async Task Returns_expected_response()
         {
             // Arrange
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -60,7 +60,8 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             client.DefaultRequestHeaders.Add("Accept-Casing", "casing/pascal");
             // Act
@@ -80,7 +81,7 @@ namespace ServiceComposer.AspNetCore.Tests
         public async Task Returns_expected_response_when_invoked_more_than_once()
         {
             // Arrange
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -98,7 +99,8 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             client.DefaultRequestHeaders.Add("Accept-Casing", "casing/pascal");
             // Act
@@ -119,7 +121,7 @@ namespace ServiceComposer.AspNetCore.Tests
         public async Task Returns_expected_response_using_output_formatters()
         {
             // Arrange
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -139,7 +141,8 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             // Act
             var response = await client.GetAsync("/sample/1");

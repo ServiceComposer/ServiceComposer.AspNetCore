@@ -36,7 +36,7 @@ namespace ServiceComposer.AspNetCore.Tests
         public async Task Is_Unauthorized()
         {
             // Arrange
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<Get_with_configured_authentication>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Get_with_configured_authentication>
             (
                 configureServices: services =>
                 {
@@ -61,7 +61,8 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseAuthentication();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             // Act
             var response = await client.GetAsync("/not-authorized-response/1");
@@ -74,7 +75,7 @@ namespace ServiceComposer.AspNetCore.Tests
         public async Task When_not_all_handlers_are_restricted_is_Unauthorized()
         {
             // Arrange
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<Get_with_configured_authentication>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Get_with_configured_authentication>
             (
                 configureServices: services =>
                 {
@@ -100,7 +101,8 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseAuthentication();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             // Act
             var response = await client.GetAsync("/not-authorized-response/1");

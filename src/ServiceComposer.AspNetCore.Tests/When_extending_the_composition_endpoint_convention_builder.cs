@@ -47,7 +47,7 @@ namespace ServiceComposer.AspNetCore.Tests
         [Fact]
         public async Task The_composition_specific_extension_method_is_picked_and_its_conventions_apply()
         {
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<When_extending_the_composition_endpoint_convention_builder>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<When_extending_the_composition_endpoint_convention_builder>
             (
                 configureServices: services =>
                 {
@@ -63,7 +63,8 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers().WithMarker());
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
             client.DefaultRequestHeaders.Add("Accept-Casing", "casing/pascal");
 
             var response = await client.GetStringAsync("/marked/1");

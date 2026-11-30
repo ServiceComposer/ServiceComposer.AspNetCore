@@ -54,7 +54,7 @@ namespace ServiceComposer.AspNetCore.Tests
             var expectedString = "this is a string value";
             var expectedNumber = 32;
 
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<Post_with_2_handlers>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Post_with_2_handlers>
             (
                 configureServices: services =>
                 {
@@ -71,7 +71,8 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             client.DefaultRequestHeaders.Add("Accept-Casing", "casing/pascal");
 

@@ -28,7 +28,7 @@ namespace ServiceComposer.AspNetCore.Tests
         public async Task Request_header_should_be_not_null_if_not_explicitly_set()
         {
             // Arrange
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<Get_with_matching_handler>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Get_with_matching_handler>
             (
                 configureServices: services =>
                 {
@@ -44,7 +44,8 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             // Act
             var response = await client.GetAsync("/empty-response/1");
@@ -61,7 +62,7 @@ namespace ServiceComposer.AspNetCore.Tests
         public async Task Request_header_should_be_set_as_expected()
         {
             // Arrange
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<Get_with_matching_handler>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Get_with_matching_handler>
             (
                 configureServices: services =>
                 {
@@ -77,7 +78,8 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             var expectedRequestId = "my-request";
             client.DefaultRequestHeaders.Add(ComposedRequestIdHeader.Key, expectedRequestId);

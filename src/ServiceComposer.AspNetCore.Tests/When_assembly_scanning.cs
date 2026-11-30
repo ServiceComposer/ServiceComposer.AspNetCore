@@ -22,7 +22,7 @@ namespace ServiceComposer.AspNetCore.Tests
         public void Should_not_fail_due_to_invalid_assemblies()
         {
             // Arrange
-            var factory = new SelfContainedWebApplicationFactoryWithWebHost<When_assembly_scanning>
+            using var factory = new SelfContainedWebApplicationFactoryWithWebHost<When_assembly_scanning>
             (
                 configureServices: services =>
                 {
@@ -105,7 +105,7 @@ namespace ServiceComposer.AspNetCore.Tests
         {
             IServiceProvider? container = null;
             // Arrange
-            var factory = new SelfContainedWebApplicationFactoryWithWebHost<When_assembly_scanning>
+            using var factory = new SelfContainedWebApplicationFactoryWithWebHost<When_assembly_scanning>
             (
                 configureServices: services =>
                 {
@@ -151,7 +151,7 @@ namespace ServiceComposer.AspNetCore.Tests
         public async Task Should_return_success_code()
         {
             // Arrange
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<When_assembly_scanning>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<When_assembly_scanning>
             (
                 configureServices: services =>
                 {
@@ -183,7 +183,8 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             // Act
             var response = await client.GetAsync("/matching-handlers/1");

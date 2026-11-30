@@ -41,7 +41,7 @@ namespace ServiceComposer.AspNetCore.Tests
         public async Task Returns_expected_response()
         {
             // Arrange
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<Delete_with_2_handlers>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Delete_with_2_handlers>
             (
                 configureServices: services =>
                 {
@@ -58,7 +58,8 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             client.DefaultRequestHeaders.Add("Accept-Casing", "casing/pascal");
 
