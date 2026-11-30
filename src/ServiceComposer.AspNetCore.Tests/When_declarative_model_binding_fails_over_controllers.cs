@@ -28,7 +28,7 @@ namespace ServiceComposer.AspNetCore.Tests
         }
     }
 
-    public class When_declarative_model_binding_fails_over_controllers
+    public class When_declarative_model_binding_fails_over_controllers : DisposesWebApplicationFactories
     {
         public class Log
         {
@@ -48,10 +48,10 @@ namespace ServiceComposer.AspNetCore.Tests
             }
         }
 
-        static (HttpClient Client, Log Log) CreateClient(Action<ViewModelCompositionOptions>? configure = null)
+        (HttpClient Client, Log Log) CreateClient(Action<ViewModelCompositionOptions>? configure = null)
         {
             var log = new Log();
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -85,7 +85,8 @@ namespace ServiceComposer.AspNetCore.Tests
                         builder.MapCompositionHandlers();
                     });
                 }
-            ).CreateClient();
+            );
+            var client = DisposeAfterTest(factory).CreateClient();
 
             return (client, log);
         }

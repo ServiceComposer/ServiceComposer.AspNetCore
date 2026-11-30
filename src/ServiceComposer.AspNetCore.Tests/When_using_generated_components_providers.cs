@@ -11,11 +11,11 @@ using Xunit;
 
 namespace ServiceComposer.AspNetCore.Tests
 {
-    public class When_using_generated_components_providers
+    public class When_using_generated_components_providers : DisposesWebApplicationFactories
     {
-        static SelfContainedWebApplicationFactoryWithWebHost<When_using_generated_components_providers> CreateFactory(Action<IServiceProvider>? onConfigure = null)
+        SelfContainedWebApplicationFactoryWithWebHost<When_using_generated_components_providers> CreateFactory(Action<IServiceProvider>? onConfigure = null)
         {
-            return new SelfContainedWebApplicationFactoryWithWebHost<When_using_generated_components_providers>
+            return DisposeAfterTest(new SelfContainedWebApplicationFactoryWithWebHost<When_using_generated_components_providers>
             (
                 configureServices: services =>
                 {
@@ -36,7 +36,7 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            );
+            ));
         }
 
         [Fact]

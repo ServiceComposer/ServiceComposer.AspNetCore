@@ -12,7 +12,7 @@ using Xunit;
 
 namespace ServiceComposer.AspNetCore.Tests
 {
-    public class When_using_output_formatters_without_mvc_services
+    public class When_using_output_formatters_without_mvc_services : DisposesWebApplicationFactories
     {
         class TestHandler : ICompositionRequestsHandler
         {
@@ -25,9 +25,9 @@ namespace ServiceComposer.AspNetCore.Tests
             }
         }
 
-        static SelfContainedWebApplicationFactoryWithWebHost<Dummy> CompositionFactory(bool addControllers)
+        SelfContainedWebApplicationFactoryWithWebHost<Dummy> CompositionFactory(bool addControllers)
         {
-            return new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            return DisposeAfterTest(new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -48,7 +48,7 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            );
+            ));
         }
 
         [Fact]
@@ -74,7 +74,7 @@ namespace ServiceComposer.AspNetCore.Tests
         public void Mapping_a_scatter_gather_route_throws()
         {
             var ex = Assert.Throws<InvalidOperationException>(() =>
-                new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+                DisposeAfterTest(new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
                 (
                     configureServices: services => services.AddRouting(),
                     configure: app =>
@@ -86,7 +86,7 @@ namespace ServiceComposer.AspNetCore.Tests
                             Gatherers = []
                         }));
                     }
-                ).CreateClient());
+                )).CreateClient());
 
             Assert.Contains("UseOutputFormatters of the scatter-gather route /items", ex.Message);
             Assert.Contains("AddControllers()", ex.Message);
@@ -104,7 +104,7 @@ namespace ServiceComposer.AspNetCore.Tests
             }).Build();
 
             var ex = Assert.Throws<InvalidOperationException>(() =>
-                new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+                DisposeAfterTest(new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
                 (
                     configureServices: services =>
                     {
@@ -116,7 +116,7 @@ namespace ServiceComposer.AspNetCore.Tests
                         app.UseRouting();
                         app.UseEndpoints(builder => builder.MapScatterGather(config.GetSection("Routes")));
                     }
-                ).CreateClient());
+                )).CreateClient());
 
             Assert.Contains("UseOutputFormatters of the scatter-gather route /items", ex.Message);
         }

@@ -80,7 +80,7 @@ namespace ServiceComposer.AspNetCore.Tests
         }
     }
 
-    public class When_composing_over_controllers_returning_results
+    public class When_composing_over_controllers_returning_results : DisposesWebApplicationFactories
     {
         class HandlerInvocations
         {
@@ -117,10 +117,10 @@ namespace ServiceComposer.AspNetCore.Tests
             }
         }
 
-        static (HttpClient Client, HandlerInvocations Invocations) CreateClient(ILoggerFactory? loggerFactory = null)
+        (HttpClient Client, HandlerInvocations Invocations) CreateClient(ILoggerFactory? loggerFactory = null)
         {
             var invocations = new HandlerInvocations();
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -147,7 +147,8 @@ namespace ServiceComposer.AspNetCore.Tests
                         builder.MapCompositionHandlers();
                     });
                 }
-            ).CreateClient(new() { AllowAutoRedirect = false });
+            );
+            var client = DisposeAfterTest(factory).CreateClient(new() { AllowAutoRedirect = false });
 
             return (client, invocations);
         }

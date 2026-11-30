@@ -16,11 +16,11 @@ using Xunit;
 
 namespace ServiceComposer.AspNetCore.Tests.ScatterGather;
 
-public class When_configuring_from_configuration
+public class When_configuring_from_configuration : DisposesWebApplicationFactories
 {
-    static HttpClient BuildDownstreamClient(string routeTemplate, object[] responseItems)
+    HttpClient BuildDownstreamClient(string routeTemplate, object[] responseItems)
     {
-        return new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+        return DisposeAfterTest(new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
         (
             configureServices: services => services.AddRouting(),
             configure: app =>
@@ -31,7 +31,7 @@ public class When_configuring_from_configuration
                     builder.MapGet(routeTemplate, () => responseItems);
                 });
             }
-        ).CreateClient();
+        )).CreateClient();
     }
 
     static IConfiguration BuildConfiguration(params (string template, (string key, string dest)[] gatherers)[] routes)
@@ -84,7 +84,7 @@ public class When_configuring_from_configuration
             (template: "/items", gatherers: [("Source", "/upstream/source")]));
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            DisposeAfterTest(new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -99,7 +99,7 @@ public class When_configuring_from_configuration
                         builder.MapScatterGather(config.GetSection("Routes"));
                     });
                 }
-            ).CreateClient());
+            )).CreateClient());
 
         Assert.Contains("AddScatterGather", ex.Message);
     }
@@ -110,7 +110,7 @@ public class When_configuring_from_configuration
         var config = BuildConfigurationWithType(
             (template: "/items", gatherers: [("Source", "http", "/upstream/source")]));
 
-        _ = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+        _ = DisposeAfterTest(new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
         (
             configureServices: services =>
             {
@@ -125,7 +125,7 @@ public class When_configuring_from_configuration
                     builder.MapScatterGather(config.GetSection("Routes"));
                 });
             }
-        ).CreateClient();
+        )).CreateClient();
     }
     
     [Fact]
@@ -136,7 +136,7 @@ public class When_configuring_from_configuration
 
         Assert.Throws<ArgumentException>(() =>
         {
-            _ = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            _ = DisposeAfterTest(new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -151,7 +151,7 @@ public class When_configuring_from_configuration
                         builder.MapScatterGather(config.GetSection("Routes"));
                     });
                 }
-            ).CreateClient(); 
+            )).CreateClient(); 
         });
     }
 
@@ -162,7 +162,7 @@ public class When_configuring_from_configuration
             (template: "/items", gatherers: [("Source", "UnknownType", null)]));
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            DisposeAfterTest(new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -177,7 +177,7 @@ public class When_configuring_from_configuration
                         builder.MapScatterGather(config.GetSection("Routes"));
                     });
                 }
-            ).CreateClient());
+            )).CreateClient());
 
         Assert.Contains("UnknownType", ex.Message);
         Assert.Contains("AddScatterGather", ex.Message);
@@ -187,7 +187,7 @@ public class When_configuring_from_configuration
     public void Duplicate_gatherer_factory_type_throws()
     {
         var ex = Assert.Throws<ArgumentException>(() =>
-            new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            DisposeAfterTest(new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -199,7 +199,7 @@ public class When_configuring_from_configuration
                     });
                 },
                 configure: app => app.UseRouting()
-            ).CreateClient());
+            )).CreateClient());
 
         Assert.Contains("MyType", ex.Message);
     }
@@ -211,7 +211,7 @@ public class When_configuring_from_configuration
         var config = BuildConfigurationWithType(
             (template: "/items", gatherers: [("StaticSource", "StaticData", null)]));
 
-        var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+        await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
         (
             configureServices: services =>
             {
@@ -227,7 +227,8 @@ public class When_configuring_from_configuration
                     builder.MapScatterGather(config.GetSection("Routes"));
                 });
             }
-        ).CreateClient();
+        );
+        var client = factory.CreateClient();
 
         // Act
         var response = await client.GetAsync("/items");
@@ -249,7 +250,7 @@ public class When_configuring_from_configuration
         var config = BuildConfiguration(
             (template: "/items", gatherers: [("Source", "/upstream/source")]));
 
-        var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+        await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
         (
             configureServices: services =>
             {
@@ -267,7 +268,8 @@ public class When_configuring_from_configuration
                     builder.MapScatterGather(config.GetSection("Routes"));
                 });
             }
-        ).CreateClient();
+        );
+        var client = factory.CreateClient();
 
         // Act
         var response = await client.GetAsync("/items");
@@ -289,7 +291,7 @@ public class When_configuring_from_configuration
         var config = BuildConfiguration(
             (template: "/items/config", gatherers: [("ConfigSource", "/upstream/config-source")]));
 
-        var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+        await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
         (
             configureServices: services =>
             {
@@ -323,7 +325,8 @@ public class When_configuring_from_configuration
                     });
                 });
             }
-        ).CreateClient();
+        );
+        var client = factory.CreateClient();
 
         // Act
         var configResponse = await client.GetAsync("/items/config");
@@ -349,7 +352,7 @@ public class When_configuring_from_configuration
         var configSourceClient = BuildDownstreamClient("/upstream/config-source", new[] { new { Value = "FromConfig" } });
         var extraSourceClient = BuildDownstreamClient("/upstream/extra-source", new[] { new { Value = "FromCustomization" } });
 
-        var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+        var client = DisposeAfterTest(new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
         (
             configureServices: (_,services) =>
             {
@@ -390,7 +393,7 @@ public class When_configuring_from_configuration
                     configurationBuilder.AddConfiguration(config);
                 });
             }
-        }.CreateClient();
+        }).CreateClient();
 
         // Act
         var response = await client.GetAsync("/items");

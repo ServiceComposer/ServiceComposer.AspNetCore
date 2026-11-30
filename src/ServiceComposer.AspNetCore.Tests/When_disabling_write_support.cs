@@ -16,7 +16,7 @@ using Xunit;
 
 namespace ServiceComposer.AspNetCore.Tests
 {
-    public class When_disabling_write_support
+    public class When_disabling_write_support : DisposesWebApplicationFactories
     {
         const string WarningFormat = "Write support is disabled, so the write routes of {ComponentCount} composition component(s) aren't mapped, " +
                                      "and requests to them get a 404, or a 405 if a GET composition handler shares the path: {UnmappedWriteRoutes}. " +
@@ -41,10 +41,10 @@ namespace ServiceComposer.AspNetCore.Tests
             public Task Handle(HttpRequest request) => Task.CompletedTask;
         }
 
-        static (HttpClient Client, ITestLoggerFactory LoggerFactory) CreateClient(bool disableWriteSupport, bool registerWriteHandlers = true)
+        (HttpClient Client, ITestLoggerFactory LoggerFactory) CreateClient(bool disableWriteSupport, bool registerWriteHandlers = true)
         {
             var loggerFactory = TestLoggerFactory.Create(options => options.SetMinimumLevel(LogLevel.Debug));
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -71,7 +71,8 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            );
+            var client = DisposeAfterTest(factory).CreateClient();
 
             return (client, loggerFactory);
         }

@@ -15,7 +15,7 @@ namespace ServiceComposer.AspNetCore.Tests.ScatterGather;
 
 // IgnoreDownstreamRequestErrors is documented to cover HTTP error status codes, network
 // timeouts, and any other exception thrown by the downstream call
-public class When_ignoring_downstream_errors_that_are_not_http_errors
+public class When_ignoring_downstream_errors_that_are_not_http_errors : DisposesWebApplicationFactories
 {
     public enum Failure
     {
@@ -24,9 +24,9 @@ public class When_ignoring_downstream_errors_that_are_not_http_errors
         NotAnArray
     }
 
-    static HttpClient BuildFailingClient(Failure failure)
+    HttpClient BuildFailingClient(Failure failure)
     {
-        var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+        var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
         (
             configureServices: services => services.AddRouting(),
             configure: app =>
@@ -51,7 +51,8 @@ public class When_ignoring_downstream_errors_that_are_not_http_errors
                     });
                 });
             }
-        ).CreateClient();
+        );
+        var client = DisposeAfterTest(factory).CreateClient();
 
         if (failure == Failure.Timeout)
         {
@@ -61,9 +62,9 @@ public class When_ignoring_downstream_errors_that_are_not_http_errors
         return client;
     }
 
-    static HttpClient BuildHealthyClient()
+    HttpClient BuildHealthyClient()
     {
-        return new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+        return DisposeAfterTest(new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
         (
             configureServices: services => services.AddRouting(),
             configure: app =>
@@ -71,15 +72,15 @@ public class When_ignoring_downstream_errors_that_are_not_http_errors
                 app.UseRouting();
                 app.UseEndpoints(builder => builder.MapGet("/upstream/healthy", () => new[] { new { Value = "OK" } }));
             }
-        ).CreateClient();
+        )).CreateClient();
     }
 
-    static HttpClient CreateClient(Failure failure, bool ignoreDownstreamRequestErrors)
+    HttpClient CreateClient(Failure failure, bool ignoreDownstreamRequestErrors)
     {
         var failingClient = BuildFailingClient(failure);
         var healthyClient = BuildHealthyClient();
 
-        return new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+        return DisposeAfterTest(new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
         (
             configureServices: services =>
             {
@@ -107,7 +108,7 @@ public class When_ignoring_downstream_errors_that_are_not_http_errors
                     });
                 });
             }
-        ).CreateClient();
+        )).CreateClient();
     }
 
     [Theory]

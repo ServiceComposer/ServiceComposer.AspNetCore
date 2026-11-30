@@ -17,7 +17,7 @@ using Xunit;
 
 namespace ServiceComposer.AspNetCore.Tests
 {
-    public class Get_with_allow_anonymous_on_some_handlers
+    public class Get_with_allow_anonymous_on_some_handlers : DisposesWebApplicationFactories
     {
         class AuthorizeHandler : ICompositionRequestsHandler
         {
@@ -46,8 +46,8 @@ namespace ServiceComposer.AspNetCore.Tests
             public Task Handle(HttpRequest request) => Task.CompletedTask;
         }
 
-        static HttpClient CreateClient(Action<ViewModelCompositionOptions> registerHandlers, ILoggerFactory? loggerFactory = null) =>
-            new SelfContainedWebApplicationFactoryWithWebHost<Get_with_allow_anonymous_on_some_handlers>
+        HttpClient CreateClient(Action<ViewModelCompositionOptions> registerHandlers, ILoggerFactory? loggerFactory = null) =>
+            DisposeAfterTest(new SelfContainedWebApplicationFactoryWithWebHost<Get_with_allow_anonymous_on_some_handlers>
             (
                 configureServices: services =>
                 {
@@ -75,7 +75,7 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseAuthorization();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            )).CreateClient();
 
         [Fact]
         public async Task Allow_anonymous_on_a_handler_does_not_disable_authorize_on_another()

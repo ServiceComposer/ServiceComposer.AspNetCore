@@ -14,11 +14,11 @@ using Xunit;
 
 namespace ServiceComposer.AspNetCore.Tests.ScatterGather;
 
-public class When_downstream_returns_error
+public class When_downstream_returns_error : DisposesWebApplicationFactories
 {
-    static HttpClient BuildDownstreamClientReturning(HttpStatusCode statusCode)
+    HttpClient BuildDownstreamClientReturning(HttpStatusCode statusCode)
     {
-        return new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+        return DisposeAfterTest(new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
         (
             configureServices: services => services.AddRouting(),
             configure: app =>
@@ -32,7 +32,7 @@ public class When_downstream_returns_error
                     });
                 });
             }
-        ).CreateClient();
+        )).CreateClient();
     }
 
     [Theory]
@@ -44,7 +44,7 @@ public class When_downstream_returns_error
         // Arrange
         var downstreamClient = BuildDownstreamClientReturning(statusCode);
 
-        var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+        await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
         (
             configureServices: services =>
             {
@@ -66,7 +66,8 @@ public class When_downstream_returns_error
                     });
                 });
             }
-        ).CreateClient();
+        );
+        var client = factory.CreateClient();
 
         // Act & Assert — EnsureSuccessStatusCode() in HttpGatherer.Gather() throws
         // HttpRequestException for any non-2xx response; it propagates out of the endpoint.
@@ -81,7 +82,7 @@ public class When_downstream_returns_error
     {
         // Arrange — failing gatherer alongside a healthy one
         var failingClient = BuildDownstreamClientReturning(statusCode);
-        var successClient = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+        await using var successFactory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
         (
             configureServices: services => services.AddRouting(),
             configure: app =>
@@ -92,9 +93,10 @@ public class When_downstream_returns_error
                     builder.MapGet("/upstream/healthy", () => new[] { new { Value = "OK" } });
                 });
             }
-        ).CreateClient();
+        );
+        var successClient = successFactory.CreateClient();
 
-        var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+        await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
         (
             configureServices: services =>
             {
@@ -122,7 +124,8 @@ public class When_downstream_returns_error
                     });
                 });
             }
-        ).CreateClient();
+        );
+        var client = factory.CreateClient();
 
         // Act
         var response = await client.GetAsync("/items");
@@ -142,7 +145,7 @@ public class When_downstream_returns_error
         var failingClient = BuildDownstreamClientReturning(HttpStatusCode.InternalServerError);
         var loggerFactory = TestLoggerFactory.Create(options => options.FilterByTypeName<HttpGatherer>());
 
-        var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+        await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
         (
             configureServices: services =>
             {
@@ -165,7 +168,8 @@ public class When_downstream_returns_error
                     });
                 });
             }
-        ).CreateClient();
+        );
+        var client = factory.CreateClient();
 
         // Act
         var response = await client.GetAsync("/items");

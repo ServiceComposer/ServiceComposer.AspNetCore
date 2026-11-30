@@ -18,7 +18,7 @@ using Xunit;
 
 namespace ServiceComposer.AspNetCore.Tests
 {
-    public class When_using_class_level_model_binding
+    public class When_using_class_level_model_binding : DisposesWebApplicationFactories
     {
         public class Payload
         {
@@ -173,9 +173,9 @@ namespace ServiceComposer.AspNetCore.Tests
             }
         }
 
-        static HttpClient CreateClient()
+        HttpClient CreateClient()
         {
-            return new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            return DisposeAfterTest(new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -203,7 +203,7 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            )).CreateClient();
         }
 
         static async Task<JsonObject> Read(HttpResponseMessage response)

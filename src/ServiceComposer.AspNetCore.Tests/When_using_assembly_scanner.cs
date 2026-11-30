@@ -14,13 +14,13 @@ using IConfiguration = Microsoft.Extensions.Configuration.IConfiguration;
 
 namespace ServiceComposer.AspNetCore.Tests
 {
-    public class When_using_assembly_scanner
+    public class When_using_assembly_scanner : DisposesWebApplicationFactories
     {
         [Fact]
         public async Task Matching_handlers_are_found()
         {
             // Arrange
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<When_using_assembly_scanner>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<When_using_assembly_scanner>
             (
                 configureServices: services =>
                 {
@@ -57,7 +57,8 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             // Act
             var response = await client.GetAsync("/empty-response/1");
@@ -91,7 +92,7 @@ namespace ServiceComposer.AspNetCore.Tests
         public async Task Options_customization_are_invoked()
         {
             // Arrange
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<When_using_assembly_scanner>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<When_using_assembly_scanner>
             (
                 configureServices: services =>
                 {
@@ -128,7 +129,8 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             // Act
             var response = await client.GetAsync("/empty-response/1");
@@ -143,7 +145,7 @@ namespace ServiceComposer.AspNetCore.Tests
         {
             Assert.Throws<ArgumentException>(() =>
             {
-                _ = new SelfContainedWebApplicationFactoryWithWebHost<When_using_assembly_scanner>
+                _ = DisposeAfterTest(new SelfContainedWebApplicationFactoryWithWebHost<When_using_assembly_scanner>
                 (
                     configureServices: services =>
                     {
@@ -180,7 +182,7 @@ namespace ServiceComposer.AspNetCore.Tests
                         app.UseRouting();
                         app.UseEndpoints(builder => builder.MapCompositionHandlers());
                     }
-                ).CreateClient();
+                )).CreateClient();
             });
         }
 
@@ -189,7 +191,7 @@ namespace ServiceComposer.AspNetCore.Tests
         {
             // Arrange
             var config = new FakeConfig();
-            var factory = new SelfContainedWebApplicationFactoryWithWebHost<When_using_assembly_scanner>
+            using var factory = new SelfContainedWebApplicationFactoryWithWebHost<When_using_assembly_scanner>
             (
                 configureServices: services =>
                 {
@@ -241,7 +243,7 @@ namespace ServiceComposer.AspNetCore.Tests
             IEnumerable<IViewModelPreviewHandler>? expectedPreviewHandlers = null;
 
             // Arrange
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<When_using_assembly_scanner>
+            using var factory = new SelfContainedWebApplicationFactoryWithWebHost<When_using_assembly_scanner>
             (
                 configureServices: services =>
                 {
@@ -280,7 +282,8 @@ namespace ServiceComposer.AspNetCore.Tests
 
                     expectedPreviewHandlers = app.ApplicationServices.GetServices<IViewModelPreviewHandler>();
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             // Assert
             Assert.NotNull(expectedPreviewHandlers);
@@ -302,7 +305,7 @@ namespace ServiceComposer.AspNetCore.Tests
             // Arrange
             TestEndpointScopedViewModelFactory? expectedInstance = null;
 
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<When_using_assembly_scanner>
+            using var factory = new SelfContainedWebApplicationFactoryWithWebHost<When_using_assembly_scanner>
             (
                 configureServices: services =>
                 {
@@ -341,7 +344,8 @@ namespace ServiceComposer.AspNetCore.Tests
 
                     expectedInstance = app.ApplicationServices.GetService<TestEndpointScopedViewModelFactory>();
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             // Assert
             Assert.NotNull(expectedInstance);
@@ -352,7 +356,7 @@ namespace ServiceComposer.AspNetCore.Tests
         {
             // Arrange
             var expectedValue = 1;
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<When_using_assembly_scanner>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<When_using_assembly_scanner>
             (
                 configureServices: services =>
                 {
@@ -390,7 +394,8 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             // Act
             var response = await client.GetAsync($"/use-endpoint-scoped-factory/{expectedValue}");
@@ -408,7 +413,7 @@ namespace ServiceComposer.AspNetCore.Tests
         {
             // Arrange
             var expectedValue = 1;
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<When_using_assembly_scanner>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<When_using_assembly_scanner>
             (
                 configureServices: services =>
                 {
@@ -447,7 +452,8 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             // Act
             var response = await client.GetAsync($"/raise-event/{expectedValue}");
@@ -466,7 +472,7 @@ namespace ServiceComposer.AspNetCore.Tests
         {
             // Arrange
             var expectedValue = 1;
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<When_using_assembly_scanner>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<When_using_assembly_scanner>
             (
                 configureServices: services =>
                 {
@@ -505,7 +511,8 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             // Act
             var response = await client.GetAsync($"/contract-less-handler/{expectedValue}");

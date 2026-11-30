@@ -11,7 +11,7 @@ using Xunit;
 
 namespace ServiceComposer.AspNetCore.Tests
 {
-    public class When_registering_components_providers
+    public class When_registering_components_providers : DisposesWebApplicationFactories
     {
         class CountingHandler : ICompositionRequestsHandler
         {
@@ -62,9 +62,9 @@ namespace ServiceComposer.AspNetCore.Tests
             public void RegisterComponents(ViewModelCompositionOptions options) { }
         }
 
-        static SelfContainedWebApplicationFactoryWithWebHost<When_registering_components_providers> CreateFactory(Action<ViewModelCompositionOptions> config)
+        SelfContainedWebApplicationFactoryWithWebHost<When_registering_components_providers> CreateFactory(Action<ViewModelCompositionOptions> config)
         {
-            return new SelfContainedWebApplicationFactoryWithWebHost<When_registering_components_providers>
+            return DisposeAfterTest(new SelfContainedWebApplicationFactoryWithWebHost<When_registering_components_providers>
             (
                 configureServices: services =>
                 {
@@ -76,7 +76,7 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            );
+            ));
         }
 
         static async Task<JObject> GetSample(SelfContainedWebApplicationFactoryWithWebHost<When_registering_components_providers> factory)

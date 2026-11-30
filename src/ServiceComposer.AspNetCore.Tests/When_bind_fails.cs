@@ -27,7 +27,7 @@ namespace ServiceComposer.AspNetCore.Tests
         }
     }
 
-    public class When_bind_fails
+    public class When_bind_fails : DisposesWebApplicationFactories
     {
         public class Model
         {
@@ -57,9 +57,9 @@ namespace ServiceComposer.AspNetCore.Tests
             }
         }
 
-        static HttpClient CreateClient(Action<ViewModelCompositionOptions>? configure = null, ILoggerFactory? loggerFactory = null)
+        HttpClient CreateClient(Action<ViewModelCompositionOptions>? configure = null, ILoggerFactory? loggerFactory = null)
         {
-            return new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            return DisposeAfterTest(new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -86,7 +86,7 @@ namespace ServiceComposer.AspNetCore.Tests
                         builder.MapCompositionHandlers();
                     });
                 }
-            ).CreateClient();
+            )).CreateClient();
         }
 
         static async Task AssertBadRequest(HttpResponseMessage response)
