@@ -38,7 +38,7 @@ namespace ServiceComposer.AspNetCore.Tests
             Action<ViewModelCompositionOptions>? configureComposition = null,
             string? acceptCasing = null)
         {
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -59,7 +59,8 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             var request = new HttpRequestMessage(HttpMethod.Get, "/sample/1");
             if (acceptCasing != null)

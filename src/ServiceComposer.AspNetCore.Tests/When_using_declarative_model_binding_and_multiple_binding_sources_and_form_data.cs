@@ -75,7 +75,7 @@ namespace ServiceComposer.AspNetCore.Tests
             var captureArgumentsEndpointFilter = new CaptureArgumentsEndpointFilter();
 
             // Arrange
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<When_using_endpoint_filters>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<When_using_endpoint_filters>
             (
                 configureServices: services =>
                 {
@@ -97,7 +97,8 @@ namespace ServiceComposer.AspNetCore.Tests
                             .AddEndpointFilter(captureArgumentsEndpointFilter);
                     });
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             client.DefaultRequestHeaders.Add("composed-request-id", expectedComposedRequestId);
             client.DefaultRequestHeaders.Add("X-Number", expectedNumber.ToString());

@@ -24,7 +24,7 @@ namespace ServiceComposer.AspNetCore.Tests
         {
             // Arrange
             bool invokedCustomhandler = false;
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<When_using_custom_services_registration_handlers>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<When_using_custom_services_registration_handlers>
             (
                 configureServices: services =>
                 {
@@ -50,7 +50,8 @@ namespace ServiceComposer.AspNetCore.Tests
                         builder.MapControllers();
                     });
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             // Act
             var composedResponse = await client.GetAsync("/sample/1");

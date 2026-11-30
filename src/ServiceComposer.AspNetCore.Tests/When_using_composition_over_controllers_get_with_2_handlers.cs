@@ -66,7 +66,7 @@ namespace ServiceComposer.AspNetCore.Tests
         public async Task Returns_expected_response()
         {
             // Arrange
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -89,7 +89,8 @@ namespace ServiceComposer.AspNetCore.Tests
                         builder.MapCompositionHandlers();
                     });
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             // Act
             var response = await client.GetAsync("/api/compositionovercontroller/1");
@@ -108,7 +109,7 @@ namespace ServiceComposer.AspNetCore.Tests
         public async Task Returns_expected_response_with_case_insensitive_routes()
         {
             // Arrange
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -131,7 +132,8 @@ namespace ServiceComposer.AspNetCore.Tests
                         builder.MapCompositionHandlers();
                     });
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             // Act
             var response = await client.GetAsync("/api/compositionovercontroller/1");
@@ -150,7 +152,7 @@ namespace ServiceComposer.AspNetCore.Tests
         public async Task Fails_if_composition_over_controllers_is_disabled()
         {
             // Arrange
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -173,7 +175,8 @@ namespace ServiceComposer.AspNetCore.Tests
                         builder.MapCompositionHandlers();
                     });
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             Exception? capturedException = null;
             try

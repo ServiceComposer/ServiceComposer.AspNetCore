@@ -35,7 +35,7 @@ namespace ServiceComposer.AspNetCore.Tests
         {
             // Arrange
             var previewHandler = new TestPreviewHandler();
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<Get_with_2_handlers>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Get_with_2_handlers>
             (
                 configureServices: services =>
                 {
@@ -52,7 +52,8 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             // Act
             var response = await client.GetAsync("/sample/1");

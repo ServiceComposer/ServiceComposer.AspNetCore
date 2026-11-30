@@ -31,7 +31,7 @@ namespace ServiceComposer.AspNetCore.Tests
             // Arrange
             var loggerFactory = TestLoggerFactory.Create(options => options.FilterByTypeName<CompositionEndpointBuilder>());
 
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -48,7 +48,8 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             client.DefaultRequestHeaders.Add("Accept-Casing", "casing/unknown");
 

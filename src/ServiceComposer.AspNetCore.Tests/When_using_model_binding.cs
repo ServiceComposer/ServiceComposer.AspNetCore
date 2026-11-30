@@ -60,7 +60,7 @@ public class When_using_model_binding
         var expectedString = "this is a string value";
         var expectedNumber = 32;
 
-        var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+        await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
         (
             configureServices: services =>
             {
@@ -78,7 +78,8 @@ public class When_using_model_binding
                 app.UseRouting();
                 app.UseEndpoints(builder => builder.MapCompositionHandlers());
             }
-        ).CreateClient();
+        );
+        var client = factory.CreateClient();
 
         client.DefaultRequestHeaders.Add("Accept-Casing", "casing/pascal");
 
@@ -132,7 +133,7 @@ public class When_using_model_binding
     public async Task Model_state_report_error_count()
     {
         // Arrange
-        var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+        await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
         (
             configureServices: services =>
             {
@@ -149,7 +150,8 @@ public class When_using_model_binding
                 app.UseRouting();
                 app.UseEndpoints(builder => builder.MapCompositionHandlers());
             }
-        ).CreateClient();
+        );
+        var client = factory.CreateClient();
 
         client.DefaultRequestHeaders.Add("Accept-Casing", "casing/pascal");
 

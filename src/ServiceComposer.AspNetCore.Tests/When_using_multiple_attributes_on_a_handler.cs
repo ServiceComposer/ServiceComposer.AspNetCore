@@ -32,29 +32,29 @@ namespace ServiceComposer.AspNetCore.Tests
         public async Task If_attributes_are_of_different_types_handler_should_be_invoked_for_all_routes()
         {
             // Arrange
-            var client =
-                new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
-                (
-                    configureServices: services =>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            (
+                configureServices: services =>
+                {
+                    services.AddViewModelComposition(options =>
                     {
-                        services.AddViewModelComposition(options =>
-                        {
-                            options.AssemblyScanner.Disable();
-                            options.RegisterCompositionHandler<MultipleAttributesOfDifferentTypesHandler>();
-                        });
-                        services.AddControllers();
-                        services.AddRouting();
-                    },
-                    configure: app =>
+                        options.AssemblyScanner.Disable();
+                        options.RegisterCompositionHandler<MultipleAttributesOfDifferentTypesHandler>();
+                    });
+                    services.AddControllers();
+                    services.AddRouting();
+                },
+                configure: app =>
+                {
+                    app.UseRouting();
+                    app.UseEndpoints(builder =>
                     {
-                        app.UseRouting();
-                        app.UseEndpoints(builder =>
-                        {
-                            builder.MapCompositionHandlers();
-                            builder.MapControllers();
-                        });
-                    }
-                ).CreateClient();
+                        builder.MapCompositionHandlers();
+                        builder.MapControllers();
+                    });
+                }
+            );
+            var client = factory.CreateClient();
 
             var json = "{}";
             var stringContent = new StringContent(json, Encoding.UTF8, MediaTypeNames.Application.Json);
@@ -85,29 +85,29 @@ namespace ServiceComposer.AspNetCore.Tests
         public async Task If_attributes_are_of_the_same_type_handler_should_be_invoked_for_all_routes()
         {
             // Arrange
-            var client =
-                new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
-                (
-                    configureServices: services =>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            (
+                configureServices: services =>
+                {
+                    services.AddViewModelComposition(options =>
                     {
-                        services.AddViewModelComposition(options =>
-                        {
-                            options.AssemblyScanner.Disable();
-                            options.RegisterCompositionHandler<MultipleGetAttributesDifferentTemplatesHandler>();
-                        });
-                        services.AddControllers();
-                        services.AddRouting();
-                    },
-                    configure: app =>
+                        options.AssemblyScanner.Disable();
+                        options.RegisterCompositionHandler<MultipleGetAttributesDifferentTemplatesHandler>();
+                    });
+                    services.AddControllers();
+                    services.AddRouting();
+                },
+                configure: app =>
+                {
+                    app.UseRouting();
+                    app.UseEndpoints(builder =>
                     {
-                        app.UseRouting();
-                        app.UseEndpoints(builder =>
-                        {
-                            builder.MapCompositionHandlers();
-                            builder.MapControllers();
-                        });
-                    }
-                ).CreateClient();
+                        builder.MapCompositionHandlers();
+                        builder.MapControllers();
+                    });
+                }
+            );
+            var client = factory.CreateClient();
 
             // Act
             var composedResponse1 = await client.GetAsync("/multiple/attributes");
@@ -154,30 +154,30 @@ namespace ServiceComposer.AspNetCore.Tests
         public async Task If_attributes_are_of_the_same_type_and_same_template_handler_should_be_invoked_multiple_times()
         {
             // Arrange
-            var client =
-                new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
-                (
-                    configureServices: services =>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            (
+                configureServices: services =>
+                {
+                    services.AddViewModelComposition(options =>
                     {
-                        services.AddViewModelComposition(options =>
-                        {
-                            options.AssemblyScanner.Disable();
-                            options.RegisterGlobalViewModelFactory<InvocationCountViewModelFactory>();
-                            options.RegisterCompositionHandler<MultipleGetAttributesSameTemplateHandler>();
-                        });
-                        services.AddControllers();
-                        services.AddRouting();
-                    },
-                    configure: app =>
+                        options.AssemblyScanner.Disable();
+                        options.RegisterGlobalViewModelFactory<InvocationCountViewModelFactory>();
+                        options.RegisterCompositionHandler<MultipleGetAttributesSameTemplateHandler>();
+                    });
+                    services.AddControllers();
+                    services.AddRouting();
+                },
+                configure: app =>
+                {
+                    app.UseRouting();
+                    app.UseEndpoints(builder =>
                     {
-                        app.UseRouting();
-                        app.UseEndpoints(builder =>
-                        {
-                            builder.MapCompositionHandlers();
-                            builder.MapControllers();
-                        });
-                    }
-                ).CreateClient();
+                        builder.MapCompositionHandlers();
+                        builder.MapControllers();
+                    });
+                }
+            );
+            var client = factory.CreateClient();
 
             // Act
             var composedResponse = await client.GetAsync("/multiple/attributes");

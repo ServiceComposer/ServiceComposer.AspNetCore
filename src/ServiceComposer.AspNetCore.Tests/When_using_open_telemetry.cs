@@ -45,7 +45,7 @@ namespace ServiceComposer.AspNetCore.Tests
             var capturedActivities = new ConcurrentBag<Activity>();
             using var listener = CreateActivityListener(capturedActivities);
 
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -61,7 +61,8 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             // Act
             var response = await client.GetAsync("/sample/1");
@@ -101,7 +102,7 @@ namespace ServiceComposer.AspNetCore.Tests
             var capturedActivities = new ConcurrentBag<Activity>();
             using var listener = CreateActivityListener(capturedActivities);
 
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -118,7 +119,8 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             // Act
             var response = await client.GetAsync("/sample/1");
@@ -157,7 +159,7 @@ namespace ServiceComposer.AspNetCore.Tests
             var capturedActivities = new ConcurrentBag<Activity>();
             using var listener = CreateActivityListener(capturedActivities);
 
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -174,7 +176,8 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             // Act
             var response = await client.GetAsync("/sample/1");
@@ -204,7 +207,7 @@ namespace ServiceComposer.AspNetCore.Tests
             var capturedActivities = new ConcurrentBag<Activity>();
             using var listener = CreateActivityListener(capturedActivities);
 
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -220,7 +223,8 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             // Act
             await Assert.ThrowsAsync<InvalidOperationException>(() => client.GetAsync("/failing/1"));
