@@ -20,7 +20,7 @@ namespace ServiceComposer.AspNetCore.Tests.CompositionHandlers
         protected dynamic ViewModel => Request.GetComposedResponseModel();
     }
 
-    public class When_using_request_context_properties
+    public class When_using_request_context_properties : DisposesWebApplicationFactories
     {
         [CompositionHandler]
         public class TestCompositionHandler : RequestAwareCompositionHandler
@@ -42,8 +42,8 @@ namespace ServiceComposer.AspNetCore.Tests.CompositionHandlers
             }
         }
 
-        static HttpClient CreateClient() =>
-            new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+        HttpClient CreateClient() =>
+            DisposeAfterTest(new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -64,7 +64,7 @@ namespace ServiceComposer.AspNetCore.Tests.CompositionHandlers
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            )).CreateClient();
 
         [Fact]
         public async Task Request_context_properties_are_set()

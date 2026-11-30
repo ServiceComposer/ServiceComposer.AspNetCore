@@ -21,7 +21,7 @@ namespace ServiceComposer.AspNetCore.Tests
     }
 
     // Regression tests for https://github.com/ServiceComposer/ServiceComposer.AspNetCore/issues/1118
-    public class When_adding_conventions_after_mapping_composition_handlers
+    public class When_adding_conventions_after_mapping_composition_handlers : DisposesWebApplicationFactories
     {
         class ControllerHandler : ICompositionRequestsHandler
         {
@@ -55,10 +55,10 @@ namespace ServiceComposer.AspNetCore.Tests
 
         static bool IsMarked(HttpResponseMessage response) => response.Headers.Contains(MarkerHeader);
 
-        static SelfContainedWebApplicationFactoryWithWebHost<Dummy> CreateFactory(
+        SelfContainedWebApplicationFactoryWithWebHost<Dummy> CreateFactory(
             bool filterControllers, bool filterCompositionHandlers)
         {
-            return new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            return DisposeAfterTest(new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -91,7 +91,7 @@ namespace ServiceComposer.AspNetCore.Tests
                         }
                     });
                 }
-            );
+            ));
         }
 
         [Fact]

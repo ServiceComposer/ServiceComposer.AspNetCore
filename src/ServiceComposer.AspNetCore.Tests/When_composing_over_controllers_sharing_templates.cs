@@ -39,7 +39,7 @@ namespace ServiceComposer.AspNetCore.Tests
         }
     }
 
-    public class When_composing_over_controllers_sharing_templates
+    public class When_composing_over_controllers_sharing_templates : DisposesWebApplicationFactories
     {
         class GetHandler : ICompositionRequestsHandler
         {
@@ -53,9 +53,9 @@ namespace ServiceComposer.AspNetCore.Tests
             }
         }
 
-        static HttpClient CreateClient(bool mapOtherEndpointsFirst = false)
+        HttpClient CreateClient(bool mapOtherEndpointsFirst = false)
         {
-            return new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            return DisposeAfterTest(new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -81,7 +81,7 @@ namespace ServiceComposer.AspNetCore.Tests
                         builder.MapCompositionHandlers();
                     });
                 }
-            ).CreateClient();
+            )).CreateClient();
         }
 
         static async Task<JObject> Body(HttpResponseMessage response) =>

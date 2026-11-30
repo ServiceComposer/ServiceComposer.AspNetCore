@@ -15,7 +15,7 @@ using Xunit;
 
 namespace ServiceComposer.AspNetCore.Tests
 {
-    public class When_routes_have_no_composition_handlers
+    public class When_routes_have_no_composition_handlers : DisposesWebApplicationFactories
     {
         const string WarningFormat = "No composition handler is registered for {HttpMethods} /{Template}, so the route isn't mapped, " +
                                      "and these components never run for it: {Components}. Check the template for typos, or add a composition handler for the route.";
@@ -56,11 +56,11 @@ namespace ServiceComposer.AspNetCore.Tests
             }
         }
 
-        static (HttpClient Client, ITestLoggerFactory LoggerFactory, PreviewsCounter Previews) CreateClient(bool composeOverControllers = false)
+        (HttpClient Client, ITestLoggerFactory LoggerFactory, PreviewsCounter Previews) CreateClient(bool composeOverControllers = false)
         {
             var loggerFactory = TestLoggerFactory.Create(options => options.SetMinimumLevel(LogLevel.Debug));
             var previews = new PreviewsCounter();
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -95,7 +95,8 @@ namespace ServiceComposer.AspNetCore.Tests
                         builder.MapCompositionHandlers();
                     });
                 }
-            ).CreateClient();
+            );
+            var client = DisposeAfterTest(factory).CreateClient();
 
             return (client, loggerFactory, previews);
         }

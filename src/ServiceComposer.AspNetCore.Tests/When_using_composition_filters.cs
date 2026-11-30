@@ -25,7 +25,7 @@ namespace ServiceComposer.AspNetCore.Tests
         }
     }
 
-    public class When_using_composition_filters
+    public class When_using_composition_filters : DisposesWebApplicationFactories
     {
         class InvocationsLog
         {
@@ -128,10 +128,10 @@ namespace ServiceComposer.AspNetCore.Tests
             }
         }
 
-        static (System.Net.Http.HttpClient Client, InvocationsLog Log) CreateClient(Action<ViewModelCompositionOptions> configure, bool overControllers = false)
+        (System.Net.Http.HttpClient Client, InvocationsLog Log) CreateClient(Action<ViewModelCompositionOptions> configure, bool overControllers = false)
         {
             var log = new InvocationsLog();
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<When_using_composition_filters>
+            var factory = new SelfContainedWebApplicationFactoryWithWebHost<When_using_composition_filters>
             (
                 configureServices: services =>
                 {
@@ -160,7 +160,8 @@ namespace ServiceComposer.AspNetCore.Tests
                         builder.MapCompositionHandlers();
                     });
                 }
-            ).CreateClient();
+            );
+            var client = DisposeAfterTest(factory).CreateClient();
 
             return (client, log);
         }

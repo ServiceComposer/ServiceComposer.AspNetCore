@@ -33,7 +33,7 @@ namespace ServiceComposer.AspNetCore.Tests.CompositionHandlers
         public string Tenant { get; set; } = "";
     }
 
-    public class When_binding_properties
+    public class When_binding_properties : DisposesWebApplicationFactories
     {
         [CompositionHandler]
         public class TestCompositionHandler(IHttpContextAccessor httpContextAccessor) : TenantCompositionHandlerBase
@@ -82,8 +82,8 @@ namespace ServiceComposer.AspNetCore.Tests.CompositionHandlers
             }
         }
 
-        static HttpClient CreateClient() =>
-            new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+        HttpClient CreateClient() =>
+            DisposeAfterTest(new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -107,7 +107,7 @@ namespace ServiceComposer.AspNetCore.Tests.CompositionHandlers
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            )).CreateClient();
 
         [Fact]
         public async Task Properties_are_bound_for_every_handler_method()

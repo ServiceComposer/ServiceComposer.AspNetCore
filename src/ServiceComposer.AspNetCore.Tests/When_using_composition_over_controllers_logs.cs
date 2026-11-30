@@ -22,7 +22,7 @@ namespace ServiceComposer.AspNetCore.Tests
         }
     }
 
-    public class When_using_composition_over_controllers_logs
+    public class When_using_composition_over_controllers_logs : DisposesWebApplicationFactories
     {
         class TestGetHandler : ICompositionRequestsHandler
         {
@@ -41,7 +41,7 @@ namespace ServiceComposer.AspNetCore.Tests
             // Arrange
             var loggerFactory = TestLoggerFactory.Create(options => options.SetMinimumLevel(LogLevel.Debug));
 
-            _ = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            _ = DisposeAfterTest(new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -63,7 +63,7 @@ namespace ServiceComposer.AspNetCore.Tests
                         builder.MapCompositionHandlers();
                     });
                 }
-            ).CreateClient();
+            )).CreateClient();
 
             // Assert — log emitted at startup, no HTTP request needed
             var log = Assert.Single(loggerFactory.Sink.LogEntries,
@@ -79,7 +79,7 @@ namespace ServiceComposer.AspNetCore.Tests
             // Arrange
             var loggerFactory = TestLoggerFactory.Create(options => options.SetMinimumLevel(LogLevel.Debug));
 
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -101,7 +101,8 @@ namespace ServiceComposer.AspNetCore.Tests
                         builder.MapCompositionHandlers();
                     });
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             // Act
             await client.GetAsync("/api/LogsController/1");

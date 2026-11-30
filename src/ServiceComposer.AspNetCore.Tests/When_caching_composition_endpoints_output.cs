@@ -12,7 +12,7 @@ using Xunit;
 
 namespace ServiceComposer.AspNetCore.Tests
 {
-    public class When_caching_composition_endpoints_output
+    public class When_caching_composition_endpoints_output : DisposesWebApplicationFactories
     {
         class Compositions
         {
@@ -45,9 +45,9 @@ namespace ServiceComposer.AspNetCore.Tests
             public ValueTask ServeResponseAsync(OutputCacheContext context, CancellationToken cancellation) => ValueTask.CompletedTask;
         }
 
-        static SelfContainedWebApplicationFactoryWithWebHost<When_caching_composition_endpoints_output> CreateFactory(Compositions compositions)
+        SelfContainedWebApplicationFactoryWithWebHost<When_caching_composition_endpoints_output> CreateFactory(Compositions compositions)
         {
-            return new SelfContainedWebApplicationFactoryWithWebHost<When_caching_composition_endpoints_output>
+            return DisposeAfterTest(new SelfContainedWebApplicationFactoryWithWebHost<When_caching_composition_endpoints_output>
             (
                 configureServices: services =>
                 {
@@ -69,7 +69,7 @@ namespace ServiceComposer.AspNetCore.Tests
                             .SetVaryByHeader("Accept-Casing")
                             .AddPolicy<TagByCartId>()));
                 }
-            );
+            ));
         }
 
         [Fact]
@@ -145,7 +145,7 @@ namespace ServiceComposer.AspNetCore.Tests
         public async Task The_output_cache_attribute_on_a_handler_caches_only_its_route()
         {
             var compositions = new Compositions();
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<When_caching_composition_endpoints_output>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<When_caching_composition_endpoints_output>
             (
                 configureServices: services =>
                 {
@@ -165,7 +165,8 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseOutputCache();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             await client.GetStringAsync("/products/1");
             await client.GetStringAsync("/products/1");

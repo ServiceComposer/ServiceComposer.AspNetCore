@@ -12,7 +12,7 @@ using Xunit;
 
 namespace ServiceComposer.AspNetCore.Tests
 {
-    public class When_mapping_composition_handlers_logs
+    public class When_mapping_composition_handlers_logs : DisposesWebApplicationFactories
     {
         class TestGetHandler : ICompositionRequestsHandler
         {
@@ -32,7 +32,7 @@ namespace ServiceComposer.AspNetCore.Tests
             // Arrange
             var loggerFactory = TestLoggerFactory.Create(options => options.SetMinimumLevel(LogLevel.Debug));
 
-            _ = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            _ = DisposeAfterTest(new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -50,7 +50,7 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            )).CreateClient();
 
             // Assert — log emitted at startup, no HTTP request needed
             var log = Assert.Single(loggerFactory.Sink.LogEntries,

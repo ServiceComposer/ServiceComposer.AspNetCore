@@ -16,7 +16,7 @@ using Xunit;
 
 namespace ServiceComposer.AspNetCore.Tests
 {
-    public class When_declarative_model_binding_fails
+    public class When_declarative_model_binding_fails : DisposesWebApplicationFactories
     {
         class Invocations
         {
@@ -56,12 +56,12 @@ namespace ServiceComposer.AspNetCore.Tests
             }
         }
 
-        static (HttpClient Client, Invocations Invocations) CreateClient(
+        (HttpClient Client, Invocations Invocations) CreateClient(
             Action<ViewModelCompositionOptions>? configure = null,
             Action<IServiceCollection>? configureServices = null)
         {
             var invocations = new Invocations();
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -87,7 +87,8 @@ namespace ServiceComposer.AspNetCore.Tests
                             return await next(context);
                         }));
                 }
-            ).CreateClient();
+            );
+            var client = DisposeAfterTest(factory).CreateClient();
 
             return (client, invocations);
         }

@@ -13,15 +13,15 @@ using Xunit;
 
 namespace ServiceComposer.AspNetCore.Tests.ScatterGather;
 
-public class When_forwarding_headers
+public class When_forwarding_headers : DisposesWebApplicationFactories
 {
     const string CustomHeaderName = "x-custom-header";
     const string CustomHeaderValue = "custom-value";
 
     // Downstream that echoes back a specific request header value in the response body
-    static HttpClient BuildEchoHeaderClient(string headerName)
+    HttpClient BuildEchoHeaderClient(string headerName)
     {
-        return new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+        return DisposeAfterTest(new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
         (
             configureServices: services => services.AddRouting(),
             configure: app =>
@@ -36,14 +36,14 @@ public class When_forwarding_headers
                     });
                 });
             }
-        ).CreateClient();
+        )).CreateClient();
     }
 
-    static HttpClient BuildComposerClient(
+    HttpClient BuildComposerClient(
         HttpClient downstreamClient,
         Func<ScatterGatherOptions, ScatterGatherOptions> configureOptions)
     {
-        return new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+        return DisposeAfterTest(new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
         (
             configureServices: services =>
             {
@@ -67,7 +67,7 @@ public class When_forwarding_headers
                     builder.MapScatterGather(template: "/samples", options);
                 });
             }
-        ).CreateClient();
+        )).CreateClient();
     }
 
     [Fact]

@@ -12,7 +12,7 @@ using Xunit;
 
 namespace ServiceComposer.AspNetCore.Tests.CompositionHandlers
 {
-    public class When_using_route_prefixes_on_handler_classes
+    public class When_using_route_prefixes_on_handler_classes : DisposesWebApplicationFactories
     {
         [Route("/api/products")]
         class PrefixedHandler : ICompositionRequestsHandler
@@ -107,9 +107,9 @@ namespace ServiceComposer.AspNetCore.Tests.CompositionHandlers
             }
         }
 
-        static HttpClient CreateClient()
+        HttpClient CreateClient()
         {
-            return new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            return DisposeAfterTest(new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -135,10 +135,10 @@ namespace ServiceComposer.AspNetCore.Tests.CompositionHandlers
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            )).CreateClient();
         }
 
-        static async Task<JsonObject> Send(HttpMethod method, string path)
+        async Task<JsonObject> Send(HttpMethod method, string path)
         {
             var response = await CreateClient().SendAsync(new HttpRequestMessage(method, path));
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);

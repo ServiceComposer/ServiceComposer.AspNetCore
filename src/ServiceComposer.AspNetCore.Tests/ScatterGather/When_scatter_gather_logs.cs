@@ -13,7 +13,7 @@ using Xunit;
 
 namespace ServiceComposer.AspNetCore.Tests.ScatterGather;
 
-public class When_scatter_gather_logs
+public class When_scatter_gather_logs : DisposesWebApplicationFactories
 {
     class FixedGatherer(string key, object[] items) : IGatherer
     {
@@ -29,7 +29,7 @@ public class When_scatter_gather_logs
         // Arrange
         var loggerFactory = TestLoggerFactory.Create(options => options.SetMinimumLevel(LogLevel.Debug));
 
-        var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+        await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
         (
             configureServices: services =>
             {
@@ -51,7 +51,8 @@ public class When_scatter_gather_logs
                     });
                 });
             }
-        ).CreateClient();
+        );
+        var client = factory.CreateClient();
 
         // Act
         var response = await client.GetAsync("/samples");
@@ -81,7 +82,7 @@ public class When_scatter_gather_logs
 
         var emptyConfig = new ConfigurationBuilder().Build();
 
-        _ = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+        _ = DisposeAfterTest(new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
         (
             configureServices: services =>
             {
@@ -94,7 +95,7 @@ public class When_scatter_gather_logs
                 app.UseRouting();
                 app.UseEndpoints(builder => builder.MapScatterGather(emptyConfig));
             }
-        ).CreateClient();
+        )).CreateClient();
 
         // Assert — log emitted at startup, no HTTP request needed
         var log = loggerFactory.Sink.LogEntries

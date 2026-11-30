@@ -52,7 +52,7 @@ namespace ServiceComposer.AspNetCore.Tests
         }
     }
 
-    public class When_composing_over_controllers_with_authorization
+    public class When_composing_over_controllers_with_authorization : DisposesWebApplicationFactories
     {
         const string Prefix = "/api/authorization-over-controllers";
 
@@ -93,10 +93,10 @@ namespace ServiceComposer.AspNetCore.Tests
 
         const string AuthenticatedHeader = "X-Test-Authenticated";
 
-        static HttpClient CreateClient(
+        HttpClient CreateClient(
             ILoggerFactory? loggerFactory = null,
             Action<ControllerActionEndpointConventionBuilder>? configureControllers = null) =>
-            new SelfContainedWebApplicationFactoryWithWebHost<When_composing_over_controllers_with_authorization>
+            DisposeAfterTest(new SelfContainedWebApplicationFactoryWithWebHost<When_composing_over_controllers_with_authorization>
             (
                 configureServices: services =>
                 {
@@ -135,7 +135,7 @@ namespace ServiceComposer.AspNetCore.Tests
                         builder.MapCompositionHandlers();
                     });
                 }
-            ).CreateClient();
+            )).CreateClient();
 
         static Task<HttpResponseMessage> Get(HttpClient client, string path, bool authenticated = false)
         {

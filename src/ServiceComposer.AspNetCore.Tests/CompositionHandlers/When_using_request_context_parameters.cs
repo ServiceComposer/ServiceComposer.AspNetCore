@@ -12,7 +12,7 @@ using Xunit;
 
 namespace ServiceComposer.AspNetCore.Tests.CompositionHandlers
 {
-    public class When_using_request_context_parameters
+    public class When_using_request_context_parameters : DisposesWebApplicationFactories
     {
         [CompositionHandler]
         public class TestCompositionHandler
@@ -35,8 +35,8 @@ namespace ServiceComposer.AspNetCore.Tests.CompositionHandlers
             }
         }
 
-        static HttpClient CreateClient() =>
-            new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+        HttpClient CreateClient() =>
+            DisposeAfterTest(new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -57,7 +57,7 @@ namespace ServiceComposer.AspNetCore.Tests.CompositionHandlers
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            )).CreateClient();
 
         [Fact]
         public async Task Contract_less_handlers_get_the_request_context()

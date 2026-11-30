@@ -29,7 +29,7 @@ namespace ServiceComposer.AspNetCore.Tests
         }
     }
 
-    public class When_using_composition_over_controllers_with_endpoint_filters
+    public class When_using_composition_over_controllers_with_endpoint_filters : DisposesWebApplicationFactories
     {
         // Each test uses its own log, keyed by the test's HttpContext
         const string LogKey = "test-log";
@@ -60,12 +60,12 @@ namespace ServiceComposer.AspNetCore.Tests
             }
         }
 
-        static SelfContainedWebApplicationFactoryWithWebHost<Dummy> CreateFactory(
+        SelfContainedWebApplicationFactoryWithWebHost<Dummy> CreateFactory(
             List<string> log,
             Func<EndpointFilterInvocationContext, EndpointFilterDelegate, ValueTask<object?>>? outerFilter = null,
             bool mapCompositionHandlers = true)
         {
-            return new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            return DisposeAfterTest(new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -101,7 +101,7 @@ namespace ServiceComposer.AspNetCore.Tests
                         }
                     });
                 }
-            );
+            ));
         }
 
         [Fact]

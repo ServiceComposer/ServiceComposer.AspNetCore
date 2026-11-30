@@ -10,7 +10,7 @@ using Xunit;
 
 namespace ServiceComposer.AspNetCore.Tests
 {
-    public class When_registering_view_model_factory
+    public class When_registering_view_model_factory : DisposesWebApplicationFactories
     {
         class CustomViewModel
         {
@@ -40,7 +40,7 @@ namespace ServiceComposer.AspNetCore.Tests
         public async Task ViewModel_is_created_using_custom_factory()
         {
             // Arrange
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<When_registering_view_model_factory>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<When_registering_view_model_factory>
             (
                 configureServices: services =>
                 {
@@ -57,7 +57,8 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             client.DefaultRequestHeaders.Add("Accept-Casing", "casing/pascal");
             // Act
@@ -77,7 +78,7 @@ namespace ServiceComposer.AspNetCore.Tests
             Assert.Throws<NotSupportedException>(() =>
             {
                 // Arrange
-                _ = new SelfContainedWebApplicationFactoryWithWebHost<When_registering_view_model_factory>
+                _ = DisposeAfterTest(new SelfContainedWebApplicationFactoryWithWebHost<When_registering_view_model_factory>
                 (
                     configureServices: services =>
                     {
@@ -95,7 +96,7 @@ namespace ServiceComposer.AspNetCore.Tests
                         app.UseRouting();
                         app.UseEndpoints(builder => builder.MapCompositionHandlers());
                     }
-                ).CreateClient();
+                )).CreateClient();
             });
         }
     }

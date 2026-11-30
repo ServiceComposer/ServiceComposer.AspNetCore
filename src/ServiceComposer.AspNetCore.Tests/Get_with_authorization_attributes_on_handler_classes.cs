@@ -13,7 +13,7 @@ using Xunit;
 
 namespace ServiceComposer.AspNetCore.Tests
 {
-    public class Get_with_authorization_attributes_on_handler_classes
+    public class Get_with_authorization_attributes_on_handler_classes : DisposesWebApplicationFactories
     {
         [Authorize]
         class ClassLevelAuthorizeHandler : ICompositionRequestsHandler
@@ -38,8 +38,8 @@ namespace ServiceComposer.AspNetCore.Tests
             public Task Handle(int id) => Task.CompletedTask;
         }
 
-        static HttpClient CreateClient(Action<ViewModelCompositionOptions> registerHandlers) =>
-            new SelfContainedWebApplicationFactoryWithWebHost<Get_with_authorization_attributes_on_handler_classes>
+        HttpClient CreateClient(Action<ViewModelCompositionOptions> registerHandlers) =>
+            DisposeAfterTest(new SelfContainedWebApplicationFactoryWithWebHost<Get_with_authorization_attributes_on_handler_classes>
             (
                 configureServices: services =>
                 {
@@ -64,7 +64,7 @@ namespace ServiceComposer.AspNetCore.Tests
                     app.UseAuthorization();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            )).CreateClient();
 
         [Fact]
         public async Task Authorize_on_the_class_is_enforced()

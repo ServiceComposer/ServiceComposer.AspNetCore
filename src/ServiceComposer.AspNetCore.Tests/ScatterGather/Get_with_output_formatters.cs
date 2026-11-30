@@ -17,7 +17,7 @@ using Xunit;
 
 namespace ServiceComposer.AspNetCore.Tests.ScatterGather;
 
-public class Get_with_output_formatters
+public class Get_with_output_formatters : DisposesWebApplicationFactories
 {
     // A plain .NET type that both JSON and XML formatters can serialize
     public class SampleItem
@@ -83,7 +83,7 @@ public class Get_with_output_formatters
 
     HttpClient BuildDownstreamClient()
     {
-        return new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+        return DisposeAfterTest(new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
         (
             configureServices: services =>
             {
@@ -103,7 +103,7 @@ public class Get_with_output_formatters
                         "<ArrayOfSampleItem><SampleItem><Value>FromXml</Value><Source>xml</Source></SampleItem></ArrayOfSampleItem>");
                 });
             }
-        ).CreateClient();
+        )).CreateClient();
     }
 
     HttpClient BuildComposerClient(
@@ -111,7 +111,7 @@ public class Get_with_output_formatters
         bool useOutputFormatters,
         Type? customAggregator = null)
     {
-        return new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+        return DisposeAfterTest(new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
         (
             configureServices: services =>
             {
@@ -142,7 +142,7 @@ public class Get_with_output_formatters
                     });
                 });
             }
-        ).CreateClient();
+        )).CreateClient();
     }
 
     [Fact]
