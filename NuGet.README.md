@@ -67,6 +67,6 @@ Both handlers target the same route and run in parallel. Neither knows about the
 
 ## Documentation
 
-- [Getting started guide](https://github.com/ServiceComposer/ServiceComposer.AspNetCore/blob/master/docs/getting-started.md)
-- [Full documentation](https://github.com/ServiceComposer/ServiceComposer.AspNetCore/blob/master/docs/README.md)
+- [Getting started guide](https://github.com/ServiceComposer/ServiceComposer.AspNetCore/blob/main/docs/getting-started.md)
+- [Full documentation](https://github.com/ServiceComposer/ServiceComposer.AspNetCore/blob/main/docs/README.md)
 - [Source code](https://github.com/ServiceComposer/ServiceComposer.AspNetCore)
