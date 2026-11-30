@@ -38,7 +38,7 @@ namespace ServiceComposer.AspNetCore.Tests.CompositionHandlers
         public async Task Contract_less_handlers_bind_generic_types_and_arrays()
         {
             // Arrange
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -58,7 +58,8 @@ namespace ServiceComposer.AspNetCore.Tests.CompositionHandlers
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             // Act
             var response = await client.PostAsJsonAsync("/generic-parameters/42?tags=1&tags=2&tags=3",

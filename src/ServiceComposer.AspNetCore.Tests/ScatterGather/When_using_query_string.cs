@@ -20,7 +20,7 @@ public class When_using_query_string
     public async Task Returns_expected_response()
     {
         // Arrange
-        var aSampleSourceClient = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+        await using var aSampleSourceFactory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
         (
             configureServices: services =>
             {
@@ -37,9 +37,10 @@ public class When_using_query_string
                     });
                 });
             }
-        ).CreateClient();
+        );
+        var aSampleSourceClient = aSampleSourceFactory.CreateClient();
 
-        var anotherSampleSourceClient = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+        await using var anotherSampleSourceFactory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
         (
             configureServices: services =>
             {
@@ -56,9 +57,10 @@ public class When_using_query_string
                     });
                 });
             }
-        ).CreateClient();
+        );
+        var anotherSampleSourceClient = anotherSampleSourceFactory.CreateClient();
 
-        var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+        await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
         (
             configureServices: services =>
             {
@@ -90,7 +92,8 @@ public class When_using_query_string
                     });
                 });
             }
-        ).CreateClient();
+        );
+        var client = factory.CreateClient();
 
         // Act
         var culture = "it-IT";

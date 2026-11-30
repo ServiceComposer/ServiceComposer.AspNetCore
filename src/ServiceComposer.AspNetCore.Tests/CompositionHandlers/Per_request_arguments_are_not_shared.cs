@@ -30,7 +30,7 @@ namespace ServiceComposer.AspNetCore.Tests.CompositionHandlers
         [Fact]
         public async Task Two_sequential_requests_each_get_their_own_route_value()
         {
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
             (
                 configureServices: services =>
                 {
@@ -49,7 +49,8 @@ namespace ServiceComposer.AspNetCore.Tests.CompositionHandlers
                     app.UseRouting();
                     app.UseEndpoints(builder => builder.MapCompositionHandlers());
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             client.DefaultRequestHeaders.Add("Accept-Casing", "casing/pascal");
 

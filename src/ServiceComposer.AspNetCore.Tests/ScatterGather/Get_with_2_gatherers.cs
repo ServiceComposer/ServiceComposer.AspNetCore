@@ -20,7 +20,7 @@ public class Get_with_2_gatherers
     public async Task Returns_expected_response()
     {
         // Arrange
-        var aSampleSourceClient = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+        await using var aSampleSourceFactory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
         (
             configureServices: services =>
             {
@@ -37,9 +37,10 @@ public class Get_with_2_gatherers
                     });
                 });
             }
-        ).CreateClient();
+        );
+        var aSampleSourceClient = aSampleSourceFactory.CreateClient();
 
-        var anotherSampleSourceClient = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+        await using var anotherSampleSourceFactory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
         (
             configureServices: services =>
             {
@@ -56,9 +57,10 @@ public class Get_with_2_gatherers
                     });
                 });
             }
-        ).CreateClient();
+        );
+        var anotherSampleSourceClient = anotherSampleSourceFactory.CreateClient();
 
-        var client = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
+        await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
         (
             configureServices: services =>
             {
@@ -91,7 +93,8 @@ public class Get_with_2_gatherers
                     });
                 });
             }
-        ).CreateClient();
+        );
+        var client = factory.CreateClient();
 
         // Act
         var response = await client.GetAsync("/samples");

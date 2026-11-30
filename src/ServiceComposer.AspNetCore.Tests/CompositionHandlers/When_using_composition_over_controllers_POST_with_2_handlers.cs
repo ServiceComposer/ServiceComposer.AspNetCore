@@ -82,7 +82,7 @@ namespace ServiceComposer.AspNetCore.Tests.CompositionHandlers
             var expectedNumber = 32;
 
             // Arrange
-            var client = new SelfContainedWebApplicationFactoryWithWebHost<Get_with_2_handlers>
+            await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Get_with_2_handlers>
             (
                 configureServices: services =>
                 {
@@ -105,7 +105,8 @@ namespace ServiceComposer.AspNetCore.Tests.CompositionHandlers
                         builder.MapCompositionHandlers();
                     });
                 }
-            ).CreateClient();
+            );
+            var client = factory.CreateClient();
 
             dynamic model = new ExpandoObject();
             model.AString = expectedString;
