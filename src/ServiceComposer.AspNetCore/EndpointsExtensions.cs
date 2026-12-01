@@ -358,13 +358,15 @@ namespace ServiceComposer.AspNetCore
                         // A component with more than one attribute for the same route,
                         // e.g. [HttpGet("/orders")] and [HttpGet("orders")], is added to the route once:
                         // otherwise it would be invoked once per attribute
-                        .DistinctBy(c => c.Item3)
+                        .DistinctBy(c => c.Item3, RouteTemplates.SameRoute)
                         .ToArray();
 
                     return componentsAndTemplate;
                 })
                 .Where(component => component.Template != null)
-                .GroupBy(component => component.Template)
+                // Templates matching the same requests are one route, see RouteTemplates.SameRoute.
+                // Each would otherwise be an endpoint, and requests would fail with an AmbiguousMatchException
+                .GroupBy(component => component.Template, RouteTemplates.SameRoute)
                 .Where(componentsGroup => HasCompositionHandlers<TAttribute>(componentsGroup, logger))
                 .ToArray();
 
