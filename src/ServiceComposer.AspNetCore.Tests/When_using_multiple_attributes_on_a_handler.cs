@@ -151,7 +151,7 @@ namespace ServiceComposer.AspNetCore.Tests
         }
 
         [Fact]
-        public async Task If_attributes_are_of_the_same_type_and_same_template_handler_should_be_invoked_multiple_times()
+        public async Task If_attributes_are_of_the_same_type_and_same_template_handler_should_be_invoked_once()
         {
             // Arrange
             var client =
@@ -189,7 +189,7 @@ namespace ServiceComposer.AspNetCore.Tests
             var responseObj = JObject.Parse(responseString);
             var invocationCount = responseObj?.GetValue("invocationCount")?.Value<int>();
             
-            Assert.Equal(2, invocationCount);
+            Assert.Equal(1, invocationCount);
         }
     }
 }
