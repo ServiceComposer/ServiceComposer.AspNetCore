@@ -47,10 +47,10 @@ The same attributes declare the routes of [contract-less composition handlers](c
 
 ### How components are composed
 
-All the components declaring the same HTTP method and the same route template are composed into a single endpoint. Templates are compared as text, ignoring a leading `/` or `~/`. In the previous snippets, both handlers contribute to `GET /product/{id:int}`, and `ProductPriceHandler` is also the only handler of `GET /checkout/product/{id:int}`.
+All the components declaring the same HTTP method and the same route template are composed into a single endpoint. Templates are compared ignoring a leading `/` or `~/`, a trailing `/`, and casing, since they match the same requests: `/product/{id:int}`, `Product/{ID:int}/`, and `~/product/{id:int}` are the same route. In the previous snippets, both handlers contribute to `GET /product/{id:int}`, and `ProductPriceHandler` is also the only handler of `GET /checkout/product/{id:int}`.
 
 > [!WARNING]
-> Templates that match the same requests but are written differently, e.g., `/product/{id}` and `/product/{productId}`, or `/Product/{id}` and `/product/{id}`, aren't composed together. They become two endpoints matching the same requests, and the requests fail with an `AmbiguousMatchException`. Components meant to be composed together must use the same template.
+> Templates that differ in parameter names, e.g., `/product/{id}` and `/product/{productId}`, aren't composed together. They become two endpoints matching the same requests, and the requests fail with an `AmbiguousMatchException`. Components meant to be composed together must use the same template.
 
 `POST`, `PUT`, `PATCH`, and `DELETE` routes are mapped unless write support is disabled with `options.DisableWriteSupport()`. With write support disabled, requests to write routes get a `404 Not Found`, or a `405 Method Not Allowed` if a `GET` composition handler shares the path. Starting with v6.0.0, a warning listing the write routes that aren't mapped, and the components declaring them, is logged when the endpoints are built: write support is enabled by default, so components declaring write routes while it's disabled are most likely a configuration mistake.
 
@@ -91,7 +91,7 @@ The combined template is the one components are composed by: in the previous sni
 
 Composition endpoints are regular ASP.NET Core endpoints, so requests are matched ignoring case, as for any other endpoint: a `GET /Product/1` request matches the `/product/{id:int}` template.
 
-Composing components into endpoints is different: templates are compared case-sensitively, so `/Product/{id}` and `/product/{id}` aren't composed together (see the warning above).
+Components are composed into endpoints the same way: `/Product/{id}` and `/product/{id}` are composed together. Before v6.1.2, templates were compared case-sensitively, and requests to templates differing only in casing failed with an `AmbiguousMatchException`.
 
 ### Composition over controllers
 
@@ -107,4 +107,4 @@ app.MapCompositionHandlers();
 <sup><a href='/src/Snippets/Routing/RoutingSnippets.cs#L46-L50' title='Snippet source file'>snippet source</a> | <a href='#snippet-routing-case-sensitive-composition-over-controllers' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
-All the controller endpoints must use the same setting. When composition over controllers is used, the same setting also applies to composing components into endpoints: by default, `/Product/{id}` and `/product/{id}` are composed together.
+All the controller endpoints must use the same setting.
