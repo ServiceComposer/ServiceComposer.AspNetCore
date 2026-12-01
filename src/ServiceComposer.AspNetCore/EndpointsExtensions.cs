@@ -439,13 +439,11 @@ namespace ServiceComposer.AspNetCore
                         })
                         .Where(c => c.Template != null)
                         .Select(c => (c.Key, c.Value, c.Template!))
+                        // A component with more than one attribute for the same route,
+                        // e.g. [HttpGet("/orders")] and [HttpGet("orders")], is added to the route once:
+                        // otherwise it would be invoked once per attribute
+                        .DistinctBy(c => c.Item3)
                         .ToArray();
-
-                    // var groupsCount = componentsAndTemplate.GroupBy(c => c.Item3).Count();
-                    // if (groupsCount != componentsAndTemplate.Length)
-                    // {
-                    //     throw new NotSupportedException("Multiple attributes of the same type with the same template are not supported.");
-                    // }
 
                     return componentsAndTemplate;
                 })
