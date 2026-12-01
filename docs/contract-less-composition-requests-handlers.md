@@ -39,6 +39,17 @@ Parameters without a `From*` attribute are bound as follows:
 - Otherwise, a parameter of a simple type, such as `int`, `string`, or an enum, is bound from the query string.
 - Otherwise, a parameter of a complex type is bound as a whole from multiple sources, as with `BindAttribute<T>`: each of its properties can declare its source with a `From*` attribute.
 
+### Default parameter values
+
+As with MVC controller actions and minimal APIs, a parameter with a default value gets it when the request has no value for the parameter:
+
+```csharp
+[HttpGet("/orders/{id?}")]
+public Task Get(int id = 1, int page = 1, [FromQuery(Name = "q")] string filter = "all")
+```
+
+A request to `/orders` gets `id` 1, `page` 1, and `filter` "all". A nullable parameter bound to an empty value, e.g. `int? size = 10` with `?size=`, gets the default value too.
+
 ### Known limitations
 
 - Different from classes implementing `ICompositionRequestsHandler`, contract-less composition handlers, at the moment, support only one `Http*` attribute per method;
