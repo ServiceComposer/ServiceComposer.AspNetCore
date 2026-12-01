@@ -32,13 +32,14 @@ class CompositionHandlerMethodInfo
 /// </summary>
 class HandlerArgument
 {
-    HandlerArgument(string name, string type, ITypeSymbol? typeSymbol, string bindingSource, string? requestContextValue)
+    HandlerArgument(string name, string type, ITypeSymbol? typeSymbol, string bindingSource, string? requestContextValue, IParameterSymbol? parameter)
     {
         Name = name;
         Type = type;
         TypeSymbol = typeSymbol;
         BindingSource = bindingSource;
         RequestContextValue = requestContextValue;
+        Parameter = parameter;
     }
 
     public string Name { get; }
@@ -52,11 +53,16 @@ class HandlerArgument
     /// </summary>
     public string? RequestContextValue { get; }
 
-    public static HandlerArgument Bound((string parameterName, string parameterType, string bindingSource) boundParameter, ITypeSymbol? typeSymbol)
-        => new(boundParameter.parameterName, boundParameter.parameterType, typeSymbol, boundParameter.bindingSource, null);
+    /// <summary>
+    /// The user's handler method parameter the argument is passed to.
+    /// </summary>
+    public IParameterSymbol? Parameter { get; }
+
+    public static HandlerArgument Bound((string parameterName, string parameterType, string bindingSource) boundParameter, ITypeSymbol? typeSymbol, IParameterSymbol? parameter)
+        => new(boundParameter.parameterName, boundParameter.parameterType, typeSymbol, boundParameter.bindingSource, null, parameter);
 
     public static HandlerArgument FromRequestContext(string name, string value)
-        => new(name, "", null, "", value);
+        => new(name, "", null, "", value, null);
 }
 
 [Generator]
@@ -495,13 +501,20 @@ public class CompositionHandlerWrapperGenerator : IIncrementalGenerator
 
             var arg = $"p{i}_{handlerArgument.Name}";
             generatedArgs.Add(arg);
-            if (handlerArgument.BindingSource is "BindingSource.Body" or "BindingSource.ModelBinding")
+            var argumentLookup = handlerArgument.BindingSource is "BindingSource.Body" or "BindingSource.ModelBinding"
+                ? $"(arguments, {handlerArgument.BindingSource})"
+                : $"(arguments, \"{handlerArgument.Name}\", {handlerArgument.BindingSource})";
+
+            // As in MVC and minimal APIs, a parameter with a default value gets
+            // it when nothing is bound, e.g. when the query string has no value
+            if (GetDefaultValue(handlerArgument.Parameter) is { } defaultValue)
             {
-                builder.AppendLine($"            var {arg} = ModelBindingArgumentExtensions.Argument<{handlerArgument.Type}>(arguments, {handlerArgument.BindingSource});");
+                var boundValueType = GetBoundValueType(handlerArgument.Parameter!.Type);
+                builder.AppendLine($"            var {arg} = ModelBindingArgumentExtensions.Argument<object>{argumentLookup} is {boundValueType} {arg}_bound ? {arg}_bound : {defaultValue};");
             }
             else
             {
-                builder.AppendLine($"            var {arg} = ModelBindingArgumentExtensions.Argument<{handlerArgument.Type}>(arguments, \"{handlerArgument.Name}\", {handlerArgument.BindingSource});");
+                builder.AppendLine($"            var {arg} = ModelBindingArgumentExtensions.Argument<{handlerArgument.Type}>{argumentLookup};");
             }
         }
 
@@ -531,6 +544,45 @@ public class CompositionHandlerWrapperGenerator : IIncrementalGenerator
 
         var withUsings = code.Replace("{usingDirectivesPlaceholder}", usingsBuilder.ToString());
         return withUsings;
+    }
+
+    /// <summary>
+    /// The default value of the parameter, as an expression of the parameter's type,
+    /// or null if the parameter has no default value.
+    /// </summary>
+    static string? GetDefaultValue(IParameterSymbol? parameter)
+    {
+        if (parameter is not { HasExplicitDefaultValue: true })
+        {
+            return null;
+        }
+
+        // Without nullable annotations: the generated code has no nullable context
+        var type = parameter.Type.WithNullableAnnotation(NullableAnnotation.None)
+            .ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        var value = parameter.ExplicitDefaultValue;
+        return value switch
+        {
+            // e.g. string s = null, int? i = null, or Guid g = default
+            null => $"default({type})",
+            decimal d => $"({type})({d.ToString(System.Globalization.CultureInfo.InvariantCulture)}m)",
+            // Enum values are given as their underlying value, hence the cast
+            _ => $"({type})({Microsoft.CodeAnalysis.CSharp.SymbolDisplay.FormatPrimitive(value, quoteStrings: true, useHexadecimalNumbers: false)})"
+        };
+    }
+
+    /// <summary>
+    /// The type a bound value is matched against: nullable value types are matched
+    /// against their underlying type, since a nullable type can't be used in a pattern.
+    /// </summary>
+    static string GetBoundValueType(ITypeSymbol type)
+    {
+        if (type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable)
+        {
+            type = nullable.TypeArguments[0];
+        }
+
+        return type.WithNullableAnnotation(NullableAnnotation.None).ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
     }
 
     // Value types, e.g. int, Guid, or enums, nullable or not, and strings, nullable or not
@@ -836,6 +888,7 @@ public class CompositionHandlerWrapperGenerator : IIncrementalGenerator
             // Request context values, e.g. the HttpRequest, are recognized by type, before
             // model binding: otherwise they'd be bound as complex types from the request.
             var parameterType = semanticModel.GetTypeInfo(param.Type!).Type;
+            var parameterSymbol = semanticModel.GetDeclaredSymbol(param) as IParameterSymbol;
             if (GetRequestContextValue(parameterType) is { } requestContextValue)
             {
                 var bindingAttribute = param.AttributeLists
@@ -854,42 +907,42 @@ public class CompositionHandlerWrapperGenerator : IIncrementalGenerator
             if (TryAppendBindingFromRoute(semanticModel, builder, param, userMethodRouteTemplate, requiredNamespaces,
                     out var fromRouteBoundParam))
             {
-                handlerArguments.Add(HandlerArgument.Bound(fromRouteBoundParam, parameterType));
+                handlerArguments.Add(HandlerArgument.Bound(fromRouteBoundParam, parameterType, parameterSymbol));
                 continue;
             }
 
             if (TryAppendBindingFromBody(semanticModel, builder, param, userMethodRouteTemplate, requiredNamespaces,
                     out var fromBodyBoundParam))
             {
-                handlerArguments.Add(HandlerArgument.Bound(fromBodyBoundParam, parameterType));
+                handlerArguments.Add(HandlerArgument.Bound(fromBodyBoundParam, parameterType, parameterSymbol));
                 continue;
             }
 
             if (TryAppendBindingFromForm(semanticModel, builder, param, userMethodRouteTemplate, requiredNamespaces,
                     out var fromFormBoundParam))
             {
-                handlerArguments.Add(HandlerArgument.Bound(fromFormBoundParam, parameterType));
+                handlerArguments.Add(HandlerArgument.Bound(fromFormBoundParam, parameterType, parameterSymbol));
                 continue;
             }
 
             if (TryAppendBindingFromQuery(semanticModel, builder, param, userMethodRouteTemplate, requiredNamespaces,
                     out var fromQueryBoundParam))
             {
-                handlerArguments.Add(HandlerArgument.Bound(fromQueryBoundParam, parameterType));
+                handlerArguments.Add(HandlerArgument.Bound(fromQueryBoundParam, parameterType, parameterSymbol));
                 continue;
             }
 
             if (TryAppendBindingFromServices(semanticModel, builder, param, userMethodRouteTemplate, requiredNamespaces,
                     out var fromServicesBoundParam))
             {
-                handlerArguments.Add(HandlerArgument.Bound(fromServicesBoundParam, parameterType));
+                handlerArguments.Add(HandlerArgument.Bound(fromServicesBoundParam, parameterType, parameterSymbol));
                 continue;
             }
 
             if (TryAppendMultiSourceBinding(semanticModel, builder, param, requiredNamespaces,
                     out var multiSourceBoundParam))
             {
-                handlerArguments.Add(HandlerArgument.Bound(multiSourceBoundParam, parameterType));
+                handlerArguments.Add(HandlerArgument.Bound(multiSourceBoundParam, parameterType, parameterSymbol));
             }
         }
 
