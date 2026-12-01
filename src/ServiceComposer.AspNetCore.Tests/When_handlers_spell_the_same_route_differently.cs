@@ -73,6 +73,28 @@ namespace ServiceComposer.AspNetCore.Tests
             }
         }
 
+        [Route("/Prefixed/")]
+        class ClassPrefixHandler : ICompositionRequestsHandler
+        {
+            // /Prefixed/{ID}
+            [HttpGet("{ID}")]
+            public Task Handle(HttpRequest request)
+            {
+                request.GetComposedResponseModel().First = request.RouteValues["ID"];
+                return Task.CompletedTask;
+            }
+        }
+
+        class AbsoluteTemplateHandler : ICompositionRequestsHandler
+        {
+            [HttpGet("/prefixed/{id}")]
+            public Task Handle(HttpRequest request)
+            {
+                request.GetComposedResponseModel().Second = request.RouteValues["id"];
+                return Task.CompletedTask;
+            }
+        }
+
         [Fact]
         public Task Handlers_differing_in_casing_compose_the_same_route() =>
             AssertComposed<LowerCaseHandler, UpperCaseHandler>("/casing/1", "1");
@@ -84,6 +106,10 @@ namespace ServiceComposer.AspNetCore.Tests
         [Fact]
         public Task Handlers_with_class_routes_differing_in_casing_and_a_trailing_slash_compose_the_same_route() =>
             AssertComposed<ClassRouteHandler, ClassRouteWithTrailingSlashHandler>("/class-route", "class-route");
+
+        [Fact]
+        public Task A_handler_with_a_class_prefix_and_a_handler_with_an_absolute_template_differing_in_casing_compose_the_same_route() =>
+            AssertComposed<ClassPrefixHandler, AbsoluteTemplateHandler>("/prefixed/1", "1");
 
         static async Task AssertComposed<THandler1, THandler2>(string url, string expectedValue)
             where THandler1 : ICompositionRequestsHandler
