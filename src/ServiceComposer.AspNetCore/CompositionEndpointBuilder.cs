@@ -142,7 +142,15 @@ namespace ServiceComposer.AspNetCore
                 //   invocation context based on the number of arguments to bind
                 EndpointFilterInvocationContext invocationContext = new DefaultEndpointFilterInvocationContext(context, flatArguments);
                 var viewModel = await pipeline(invocationContext);
-                
+
+                // As minimal APIs do, an IResult returned by an endpoint filter,
+                // e.g. to short-circuit the request, is executed, not serialized
+                if (viewModel is IResult result)
+                {
+                    await result.ExecuteAsync(context);
+                    return;
+                }
+
                 if (viewModel != null)
                 {
                     var containsActionResult = context.Items.ContainsKey(HttpRequestExtensions.ComposedActionResultKey);
