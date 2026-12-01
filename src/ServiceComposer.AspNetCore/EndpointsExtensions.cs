@@ -353,13 +353,13 @@ namespace ServiceComposer.AspNetCore
                             return (componentType, method, useCaseInsensitiveRouteMatching
                                 ? template.ToLowerInvariant()
                                 : template);
-                        }).ToArray();
-
-                    // var groupsCount = componentsAndTemplate.GroupBy(c => c.Item3).Count();
-                    // if (groupsCount != componentsAndTemplate.Length)
-                    // {
-                    //     throw new NotSupportedException("Multiple attributes of the same type with the same template are not supported.");
-                    // }
+                        })
+                        .Where(c => c.Item3 != null)
+                        // A component with more than one attribute for the same route,
+                        // e.g. [HttpGet("/orders")] and [HttpGet("orders")], is added to the route once:
+                        // otherwise it would be invoked once per attribute
+                        .DistinctBy(c => c.Item3)
+                        .ToArray();
 
                     return componentsAndTemplate;
                 })
