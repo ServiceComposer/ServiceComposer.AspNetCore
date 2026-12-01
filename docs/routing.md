@@ -47,7 +47,7 @@ The same attributes declare the routes of [contract-less composition handlers](c
 
 ### How components are composed
 
-All the components declaring the same HTTP method and the same route template are composed into a single endpoint. Templates are compared ignoring a leading `/` or `~/`, a trailing `/`, and casing, since they match the same requests: `/product/{id:int}`, `Product/{ID:int}/`, and `~/product/{id:int}` are the same route. In the previous snippets, both handlers contribute to `GET /product/{id:int}`, and `ProductPriceHandler` is also the only handler of `GET /checkout/product/{id:int}`.
+All the components declaring the same HTTP method and the same route template are composed into a single endpoint. Templates are compared once combined with the class [route prefix](#route-prefixes), if any, ignoring casing, a leading `/` or `~/`, and a trailing `/`, since they match the same requests: without a route prefix, `/product/{id:int}`, `Product/{ID:int}/`, and `~/product/{id:int}` are the same route. With a route prefix, a leading `/` or `~/` matters: it makes the template absolute, so it isn't prefixed. In the previous snippets, both handlers contribute to `GET /product/{id:int}`, and `ProductPriceHandler` is also the only handler of `GET /checkout/product/{id:int}`.
 
 > [!WARNING]
 > Templates that differ in parameter names, e.g., `/product/{id}` and `/product/{productId}`, aren't composed together. They become two endpoints matching the same requests, and the requests fail with an `AmbiguousMatchException`. Components meant to be composed together must use the same template.
