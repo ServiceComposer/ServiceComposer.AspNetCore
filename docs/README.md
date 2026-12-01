@@ -63,6 +63,8 @@ By default, ServiceComposer serializes responses using `System.Text.Json`. The b
 
 Starting with version 1.9.0, regular MVC Output Formatters can be used to serialize the response model and honor the `Accept` HTTP header set by clients. When using output formatters, the serialization casing is controlled by the formatter configuration and not by ServiceComposer. For more information on using output formatters refers to the [output formatters serialization section](output-formatters-serialization.md).
 
+To write the composed view model in other formats, e.g., rendering a PDF document from it, refer to the [other response formats](response-formats.md) section.
+
 ### Authentication and Authorization
 
 By leveraging ASP.NET Core Endpoints, ServiceComposer automatically supports authentication and authorization metadata attributes to express authentication and authorization requirements for routes. For more information, refer to the [Authentication and Authorization](authentication-authorization.md) section.
