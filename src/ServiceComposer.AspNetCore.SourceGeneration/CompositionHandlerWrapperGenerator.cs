@@ -388,7 +388,8 @@ public class CompositionHandlerWrapperGenerator : IIncrementalGenerator
             builder.AppendLine($"        {userMethodAttribute}");
         }
 
-        var boundParameters = AppendBindAttributes(semanticModel, builder, parameters, userMethodRouteTemplate, requiredNamespaces);
+        List<IParameterSymbol?> boundParameterSymbols = [];
+        var boundParameters = AppendBindAttributes(semanticModel, builder, parameters, userMethodRouteTemplate, requiredNamespaces, boundParameterSymbols);
         builder.AppendLine("        public Task Handle(HttpRequest request)");
         builder.AppendLine("        {");
         builder.AppendLine($"            var ctx = HttpRequestExtensions.GetCompositionContext(request);");
@@ -400,13 +401,20 @@ public class CompositionHandlerWrapperGenerator : IIncrementalGenerator
             var boundParameter = boundParameters[i];
             var arg = $"p{i}_{boundParameter.parameterName}";
             generatedArgs.Add(arg);
-            if (boundParameter.bindingSource is "BindingSource.Body" or "BindingSource.ModelBinding")
+            var argumentLookup = boundParameter.bindingSource is "BindingSource.Body" or "BindingSource.ModelBinding"
+                ? $"(arguments, {boundParameter.bindingSource})"
+                : $"(arguments, \"{boundParameter.parameterName}\", {boundParameter.bindingSource})";
+
+            // As in MVC and minimal APIs, a parameter with a default value gets
+            // it when nothing is bound, e.g. when the query string has no value
+            if (GetDefaultValue(boundParameterSymbols[i]) is { } defaultValue)
             {
-                builder.AppendLine($"            var {arg} = ModelBindingArgumentExtensions.Argument<{boundParameter.parameterType}>(arguments, {boundParameter.bindingSource});");
+                var boundValueType = GetBoundValueType(boundParameterSymbols[i]!.Type);
+                builder.AppendLine($"            var {arg} = ModelBindingArgumentExtensions.Argument<object>{argumentLookup} is {boundValueType} {arg}_bound ? {arg}_bound : {defaultValue};");
             }
             else
             {
-                builder.AppendLine($"            var {arg} = ModelBindingArgumentExtensions.Argument<{boundParameter.parameterType}>(arguments, \"{boundParameter.parameterName}\", {boundParameter.bindingSource});");
+                builder.AppendLine($"            var {arg} = ModelBindingArgumentExtensions.Argument<{boundParameter.parameterType}>{argumentLookup};");
             }
         }
 
@@ -427,6 +435,45 @@ public class CompositionHandlerWrapperGenerator : IIncrementalGenerator
 
         var withUsings = code.Replace("{usingDirectivesPlaceholder}", usingsBuilder.ToString());
         return withUsings;
+    }
+
+    /// <summary>
+    /// The default value of the parameter, as an expression of the parameter's type,
+    /// or null if the parameter has no default value.
+    /// </summary>
+    static string? GetDefaultValue(IParameterSymbol? parameter)
+    {
+        if (parameter is not { HasExplicitDefaultValue: true })
+        {
+            return null;
+        }
+
+        // Without nullable annotations: the generated code has no nullable context
+        var type = parameter.Type.WithNullableAnnotation(NullableAnnotation.None)
+            .ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        var value = parameter.ExplicitDefaultValue;
+        return value switch
+        {
+            // e.g. string s = null, int? i = null, or Guid g = default
+            null => $"default({type})",
+            decimal d => $"({type})({d.ToString(System.Globalization.CultureInfo.InvariantCulture)}m)",
+            // Enum values are given as their underlying value, hence the cast
+            _ => $"({type})({Microsoft.CodeAnalysis.CSharp.SymbolDisplay.FormatPrimitive(value, quoteStrings: true, useHexadecimalNumbers: false)})"
+        };
+    }
+
+    /// <summary>
+    /// The type a bound value is matched against: nullable value types are matched
+    /// against their underlying type, since a nullable type can't be used in a pattern.
+    /// </summary>
+    static string GetBoundValueType(ITypeSymbol type)
+    {
+        if (type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable)
+        {
+            type = nullable.TypeArguments[0];
+        }
+
+        return type.WithNullableAnnotation(NullableAnnotation.None).ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
     }
 
     // Value types, e.g. int, Guid, or enums, nullable or not, and strings, nullable or not
@@ -706,15 +753,18 @@ public class CompositionHandlerWrapperGenerator : IIncrementalGenerator
     
     List<(string parameterName, string parameterType, string bindingSource)> AppendBindAttributes(
         SemanticModel semanticModel, StringBuilder builder,
-        SeparatedSyntaxList<ParameterSyntax> parameters, string userMethodRouteTemplate, List<string> requiredNamespaces)
+        SeparatedSyntaxList<ParameterSyntax> parameters, string userMethodRouteTemplate, List<string> requiredNamespaces,
+        List<IParameterSymbol?> boundParameterSymbols)
     {
         List<(string parameterName, string parameterType, string bindingSource)> boundParameters = [];
         foreach (var param in parameters)
         {
+            var parameterSymbol = semanticModel.GetDeclaredSymbol(param) as IParameterSymbol;
             if (TryAppendBindingFromRoute(semanticModel, builder, param, userMethodRouteTemplate, requiredNamespaces,
                     out var fromRouteBoundParam))
             {
                 boundParameters.Add(fromRouteBoundParam);
+                boundParameterSymbols.Add(parameterSymbol);
                 continue;
             }
 
@@ -722,6 +772,7 @@ public class CompositionHandlerWrapperGenerator : IIncrementalGenerator
                     out var fromBodyBoundParam))
             {
                 boundParameters.Add(fromBodyBoundParam);
+                boundParameterSymbols.Add(parameterSymbol);
                 continue;
             }
 
@@ -729,6 +780,7 @@ public class CompositionHandlerWrapperGenerator : IIncrementalGenerator
                     out var fromFormBoundParam))
             {
                 boundParameters.Add(fromFormBoundParam);
+                boundParameterSymbols.Add(parameterSymbol);
                 continue;
             }
 
@@ -736,6 +788,7 @@ public class CompositionHandlerWrapperGenerator : IIncrementalGenerator
                     out var fromQueryBoundParam))
             {
                 boundParameters.Add(fromQueryBoundParam);
+                boundParameterSymbols.Add(parameterSymbol);
                 continue;
             }
 
@@ -743,6 +796,7 @@ public class CompositionHandlerWrapperGenerator : IIncrementalGenerator
                     out var fromServicesBoundParam))
             {
                 boundParameters.Add(fromServicesBoundParam);
+                boundParameterSymbols.Add(parameterSymbol);
                 continue;
             }
 
@@ -750,6 +804,7 @@ public class CompositionHandlerWrapperGenerator : IIncrementalGenerator
                     out var multiSourceBoundParam))
             {
                 boundParameters.Add(multiSourceBoundParam);
+                boundParameterSymbols.Add(parameterSymbol);
             }
         }
 
