@@ -31,6 +31,14 @@ The syntax is nonetheless similar to ASP.NET controller actions. At compilation 
   - Be decorated with one, and only one, `Http*` attribute (known limitation for now)
   - Can use the standard ASP.NET `From*` attributes to control model binding, including `[FromServices]` to resolve dependencies from the DI container
 
+### Parameters without model binding attributes
+
+Parameters without a `From*` attribute are bound as follows:
+
+- A parameter whose name matches a route template parameter, ignoring case, is bound from the route. That includes optional parameters, `{id?}`, parameters with a default value, `{id=1}`, parameters with constraints, `{id:int}`, and catch-all parameters, `{*path}` or `{**path}`.
+- Otherwise, a parameter of a simple type, such as `int`, `string`, or an enum, is bound from the query string.
+- Otherwise, a parameter of a complex type is bound as a whole from multiple sources, as with `BindAttribute<T>`: each of its properties can declare its source with a `From*` attribute.
+
 ### Known limitations
 
 - Different from classes implementing `ICompositionRequestsHandler`, contract-less composition handlers, at the moment, support only one `Http*` attribute per method;
