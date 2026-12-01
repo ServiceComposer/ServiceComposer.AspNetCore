@@ -41,6 +41,15 @@ app.MapCompositionHandlers()
 <sup><a href='/src/Snippets/EndpointFilters/Startup.cs#L14-L17' title='Snippet source file'>snippet source</a> | <a href='#snippet-sample-endpoint-filter-registration' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
+## Returning results
+
+The value an endpoint filter returns is what ServiceComposer writes to the response. `next` returns the composed view model, so a filter that returns what `next` returns lets ServiceComposer serialize the view model as usual.
+
+A filter can return an `IResult` instead, e.g., one created with the `Results` or `TypedResults` factories. ServiceComposer executes it, as minimal APIs do, without serializing the view model:
+
+- To short-circuit the request, return a result without calling `next`, e.g., `Results.NotFound()`. Composition doesn't run.
+- To write the composed view model in another format, call `next`, and return a result built from the view model, e.g., `Results.File(...)`.
+
 ## Accessing arguments
 
 The endpoint filters API exposes through the `EndpointFilterInvocationContext` the list of arguments that the ASP.NET model binding engine determined as needed by the later invoked controller action. When using regular composition handlers, e.g. by implementing the `ICompositionRequestsHandler` interface, ServiceComposer cannot determine which arguments are later needed by the user composition code. To overcome this limitation and allow the arguments list to be populated and accessible by filters, it's required to use a [declarative model binding approach](model-binding.md#declarative-model-binding).
