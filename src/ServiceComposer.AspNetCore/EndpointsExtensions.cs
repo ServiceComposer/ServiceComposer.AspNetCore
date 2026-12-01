@@ -370,6 +370,8 @@ namespace ServiceComposer.AspNetCore
                 .Where(componentsGroup => HasCompositionHandlers<TAttribute>(componentsGroup, logger))
                 .ToArray();
 
+            WarnAboutTemplatesDifferingOnlyInParameterNames<TAttribute>(getComponentsGroupedByTemplate, logger);
+
             return getComponentsGroupedByTemplate;
         }
 
@@ -391,6 +393,27 @@ namespace ServiceComposer.AspNetCore
             var message = $"Component needs to be either {nameof(ICompositionRequestsHandler)}, " +
                           $"{nameof(ICompositionEventsSubscriber)}, or {nameof(IEndpointScopedViewModelFactory)}.";
             throw new NotSupportedException(message);
+        }
+
+        // Templates differing only in parameter names match the same requests, but each becomes its own
+        // endpoint: requests matching them fail with an AmbiguousMatchException.
+        static void WarnAboutTemplatesDifferingOnlyInParameterNames<TAttribute>(
+            IGrouping<string, (Type ComponentType, MethodInfo Method, string Template)>[] componentsGroups,
+            ILogger logger)
+            where TAttribute : HttpMethodAttribute
+        {
+            var groupsMatchingTheSameRequests = componentsGroups
+                .GroupBy(componentsGroup => componentsGroup.Key, RouteTemplates.SameRouteIgnoringParameterNames)
+                .Where(groups => groups.Count() > 1);
+            foreach (var groups in groupsMatchingTheSameRequests)
+            {
+                var httpMethods = groups.First().First().Method.GetCustomAttributes<TAttribute>().First().HttpMethods;
+                logger.LogWarning("The {HttpMethods} templates {Templates} differ only in parameter names, so they match the same requests, " +
+                                  "and the requests fail with an AmbiguousMatchException. Use the same parameter names in {Components} to compose them into one route.",
+                    string.Join(", ", httpMethods),
+                    string.Join(", ", groups.Select(componentsGroup => "/" + componentsGroup.Key)),
+                    string.Join(", ", groups.SelectMany(componentsGroup => componentsGroup.Select(component => component.ComponentType.Name)).Distinct()));
+            }
         }
 
         // A route whose components are only event subscribers or view model factories has nothing
