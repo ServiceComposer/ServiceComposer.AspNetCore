@@ -45,6 +45,8 @@ public class ProductPriceHandler : ICompositionRequestsHandler
 
 The same attributes declare the routes of [contract-less composition handlers](contract-less-composition-requests-handlers.md).
 
+Only `[HttpGet]`, `[HttpPost]`, `[HttpPut]`, `[HttpPatch]`, and `[HttpDelete]` declare composition routes, with a template or with a [route prefix](#route-prefixes). Other routing attributes, e.g. `[HttpHead]`, `[HttpOptions]`, `[AcceptVerbs]`, or `[Route]` on the method, aren't mapped. Starting with v6.1.2, a warning listing them is logged when the endpoints are built.
+
 ### How components are composed
 
 All the components declaring the same HTTP method and the same route template are composed into a single endpoint. Templates are compared once combined with the class [route prefix](#route-prefixes), if any, ignoring casing, a leading `/` or `~/`, and a trailing `/`, since they match the same requests: without a route prefix, `/product/{id:int}`, `Product/{ID:int}/`, and `~/product/{id:int}` are the same route. With a route prefix, a leading `/` or `~/` matters: it makes the template absolute, so it isn't prefixed. In the previous snippets, both handlers contribute to `GET /product/{id:int}`, and `ProductPriceHandler` is also the only handler of `GET /checkout/product/{id:int}`.
