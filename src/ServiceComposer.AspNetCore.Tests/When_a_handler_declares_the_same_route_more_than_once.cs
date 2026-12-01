@@ -9,6 +9,7 @@ using Xunit;
 
 namespace ServiceComposer.AspNetCore.Tests
 {
+    // Tests in the same class don't run in parallel: they can share the counter
     public class When_a_handler_declares_the_same_route_more_than_once
     {
         static int invocations;
@@ -26,8 +27,30 @@ namespace ServiceComposer.AspNetCore.Tests
             }
         }
 
+        [Route("/prefixed-route-twice")]
+        class PrefixedRouteTwiceHandler : ICompositionRequestsHandler
+        {
+            // Both are "/prefixed-route-twice", once combined with the class route prefix
+            [HttpGet]
+            [HttpGet("/prefixed-route-twice")]
+            public Task Handle(HttpRequest request)
+            {
+                Interlocked.Increment(ref invocations);
+                request.GetComposedResponseModel().Invoked = true;
+                return Task.CompletedTask;
+            }
+        }
+
         [Fact]
-        public async Task The_handler_is_invoked_once_per_request()
+        public Task The_handler_is_invoked_once_per_request() =>
+            AssertInvokedOnce<SameRouteTwiceHandler>("/same-route-twice");
+
+        [Fact]
+        public Task The_handler_is_invoked_once_per_request_when_the_routes_are_the_same_once_prefixed() =>
+            AssertInvokedOnce<PrefixedRouteTwiceHandler>("/prefixed-route-twice");
+
+        static async Task AssertInvokedOnce<THandler>(string url)
+            where THandler : ICompositionRequestsHandler
         {
             // Arrange
             await using var factory = new SelfContainedWebApplicationFactoryWithWebHost<Dummy>
@@ -37,7 +60,7 @@ namespace ServiceComposer.AspNetCore.Tests
                     services.AddViewModelComposition(options =>
                     {
                         options.AssemblyScanner.Disable();
-                        options.RegisterCompositionHandler<SameRouteTwiceHandler>();
+                        options.RegisterCompositionHandler<THandler>();
                     });
                     services.AddRouting();
                 },
@@ -51,7 +74,7 @@ namespace ServiceComposer.AspNetCore.Tests
             invocations = 0;
 
             // Act
-            var response = await client.GetAsync("/same-route-twice");
+            var response = await client.GetAsync(url);
 
             // Assert
             Assert.True(response.IsSuccessStatusCode);
