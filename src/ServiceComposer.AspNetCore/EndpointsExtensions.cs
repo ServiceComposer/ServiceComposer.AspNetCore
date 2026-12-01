@@ -71,6 +71,8 @@ namespace ServiceComposer.AspNetCore
                     compositionOverControllersRoutes.AddComponentsSource("post", compositionOverControllerPostComponents);
                 }
 
+                WarnAboutUnmappedRoutingAttributes(compositionMetadataRegistry, logger);
+
                 MapGetComponents(
                     compositionMetadataRegistry,
                     dataSources,
@@ -125,6 +127,34 @@ namespace ServiceComposer.AspNetCore
             });
 
             return new CompositionEndpointConventionBuilder(dataSource);
+        }
+
+        // Only [HttpGet], [HttpPost], [HttpPut], [HttpPatch], and [HttpDelete] attributes with a template,
+        // possibly from a class [Route] attribute, are mapped: without this, components declaring
+        // other routing attributes, e.g. [HttpHead] or a method [Route], silently never run for them.
+        static void WarnAboutUnmappedRoutingAttributes(CompositionMetadataRegistry compositionMetadataRegistry, ILogger logger)
+        {
+            var unmappedAttributes = compositionMetadataRegistry.Components
+                .SelectMany(component => component.Value
+                    .OfType<IActionHttpMethodProvider>()
+                    .Where(attribute => attribute is not (HttpGetAttribute or HttpPostAttribute or HttpPutAttribute or HttpPatchAttribute or HttpDeleteAttribute)
+                                        || ((IRouteTemplateProvider)attribute).Template == null)
+                    .Select(attribute => $"[{attribute.GetType().Name.Replace("Attribute", "")}] " +
+                                         $"{(attribute is IRouteTemplateProvider { Template: { } template } ? "/" + RouteTemplates.Normalize(template) : "without a template")} " +
+                                         $"({component.Key.Name})"))
+                .Distinct()
+                .OrderBy(attribute => attribute, StringComparer.Ordinal)
+                .ToArray();
+
+            if (unmappedAttributes.Length == 0)
+            {
+                return;
+            }
+
+            logger.LogWarning("These routing attributes of composition components aren't mapped, so the components never run for them: {UnmappedAttributes}. " +
+                              "Composition routes are declared with [HttpGet], [HttpPost], [HttpPut], [HttpPatch], or [HttpDelete] attributes with a template, " +
+                              "or without a template and a [Route] attribute on the class.",
+                string.Join(", ", unmappedAttributes));
         }
 
         // Write support is enabled by default, so components declaring write routes while it's
