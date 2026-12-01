@@ -71,16 +71,18 @@ namespace ServiceComposer.AspNetCore
                 request.SetViewModel(viewModel);
                 request.SetCompositionContext(compositionContext);
 
-                await Task.WhenAll(context.RequestServices.GetServices<IViewModelPreviewHandler>()
-                    .Select(visitor => visitor.Preview(request))
-                    .ToList());
-
                 var handlers = componentsTypes.Select(type => context.RequestServices.GetRequiredService(type)).ToArray();
 
+                // Subscribers subscribe before the preview handlers run,
+                // so that they receive the events preview handlers raise
                 foreach (var subscriber in handlers.OfType<ICompositionEventsSubscriber>())
                 {
                     subscriber.Subscribe(compositionContext);
                 }
+
+                await Task.WhenAll(context.RequestServices.GetServices<IViewModelPreviewHandler>()
+                    .Select(visitor => visitor.Preview(request))
+                    .ToList());
 
                 var pending = handlers.OfType<ICompositionRequestsHandler>()
                     .Select(handler =>
