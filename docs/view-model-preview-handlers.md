@@ -26,8 +26,11 @@ public class RequestInfoPreviewHandler : IViewModelPreviewHandler
 For each composition request:
 
 1. The view model is created, by a [view model factory](view-model-factory.md) or as the default `dynamic` one, and the composition context is set up. `request.GetComposedResponseModel()` and `request.GetCompositionContext()` are available to preview handlers.
-2. All the preview handlers run, in parallel.
-3. The route's event subscribers subscribe, and its composition handlers run.
+2. The route's event subscribers subscribe.
+3. All the preview handlers run, in parallel.
+4. The route's composition handlers run.
+
+Preview handlers can [raise events](events.md) through the composition context. The events reach the route's `ICompositionEventsSubscriber` subscribers and the `ICompositionEventsHandler<T>` handlers.
 
 Preview handlers run for every route, including the routes [composed over controllers](composition-over-controllers.md). They aren't bound to a route: to do something only for some routes, check the request, e.g., `request.Path`.
 
