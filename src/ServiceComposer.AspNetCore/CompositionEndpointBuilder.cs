@@ -194,7 +194,15 @@ namespace ServiceComposer.AspNetCore
                     await ModelBindingProblem.WriteAsync(context, ex.ModelState);
                     return;
                 }
-                
+
+                // As minimal APIs do, an IResult returned by an endpoint filter,
+                // e.g. to short-circuit the request, is executed, not serialized
+                if (viewModel is IResult result)
+                {
+                    await result.ExecuteAsync(context);
+                    return;
+                }
+
                 if (viewModel != null)
                 {
                     var containsActionResult = context.Items.ContainsKey(HttpRequestExtensions.ComposedActionResultKey);
