@@ -533,33 +533,10 @@ public class CompositionHandlerWrapperGenerator : IIncrementalGenerator
         return withUsings;
     }
 
-    static bool IsSimpleType(ITypeSymbol? typeSymbol)
-    {
-        var simpleTypes = new[]
-        {
-            "System.Boolean",
-            "System.Byte", "System.SByte",
-            "System.Int16", "System.UInt16",
-            "System.Int32", "System.UInt32",
-            "System.Int64", "System.UInt64",
-            "System.Single", "System.Double",
-            "System.Decimal",
-            "System.Char",
-            "System.String",
-            "System.DateTime",
-            "System.DateTimeOffset",
-            "System.Guid"
-        };
-
-        if (typeSymbol == null)
-        {
-            return false;
-        }
-
-        return typeSymbol.IsValueType
-               || typeSymbol.TypeKind == TypeKind.Enum
-               || simpleTypes.Contains(typeSymbol.ToDisplayString());
-    }
+    // Value types, e.g. int, Guid, or enums, nullable or not, and strings, nullable or not
+    static bool IsSimpleType(ITypeSymbol? typeSymbol) =>
+        typeSymbol is not null
+        && (typeSymbol.IsValueType || typeSymbol.SpecialType == SpecialType.System_String);
 
     bool HasIncompatibleAttributes(ParameterSyntax parameter, string[] requiredAttributeNames)
     {
