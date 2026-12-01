@@ -533,33 +533,10 @@ public class CompositionHandlerWrapperGenerator : IIncrementalGenerator
         return withUsings;
     }
 
-    static bool IsSimpleType(ITypeSymbol? typeSymbol)
-    {
-        var simpleTypes = new[]
-        {
-            "System.Boolean",
-            "System.Byte", "System.SByte",
-            "System.Int16", "System.UInt16",
-            "System.Int32", "System.UInt32",
-            "System.Int64", "System.UInt64",
-            "System.Single", "System.Double",
-            "System.Decimal",
-            "System.Char",
-            "System.String",
-            "System.DateTime",
-            "System.DateTimeOffset",
-            "System.Guid"
-        };
-
-        if (typeSymbol == null)
-        {
-            return false;
-        }
-
-        return typeSymbol.IsValueType
-               || typeSymbol.TypeKind == TypeKind.Enum
-               || simpleTypes.Contains(typeSymbol.ToDisplayString());
-    }
+    // Value types, e.g. int, Guid, or enums, nullable or not, and strings, nullable or not
+    static bool IsSimpleType(ITypeSymbol? typeSymbol) =>
+        typeSymbol is not null
+        && (typeSymbol.IsValueType || typeSymbol.SpecialType == SpecialType.System_String);
 
     bool HasIncompatibleAttributes(ParameterSyntax parameter, string[] requiredAttributeNames)
     {
@@ -679,11 +656,6 @@ public class CompositionHandlerWrapperGenerator : IIncrementalGenerator
         requiredNamespaces.Add(paramTypeFullName.namespaceName!);
 
         const string bindingSource = "BindingSource.Path";
-        string[] possibleMatches =
-        [
-            "{" + parameter.Identifier.Text + "}",
-            "{" + parameter.Identifier.Text + ":"
-        ];
         string[] attributeNames = ["FromRoute", "FromRouteAttribute"];
         if (HasIncompatibleAttributes(parameter, attributeNames))
         {
@@ -692,7 +664,8 @@ public class CompositionHandlerWrapperGenerator : IIncrementalGenerator
         }
 
         var (_, nameArgument) = GetAttributeAndArgument(parameter, attributeNames, "Name");
-        var appendAttribute = nameArgument is not null || possibleMatches.Any(userMethodRouteTemplate.Contains);
+        var appendAttribute = nameArgument is not null
+                              || GetRouteParameterNames(userMethodRouteTemplate).Contains(parameter.Identifier.Text, StringComparer.OrdinalIgnoreCase);
         var paramName = nameArgument is null
             ? parameter.Identifier.Text
             : nameArgument.Expression.ToString().Trim('"');
@@ -707,6 +680,56 @@ public class CompositionHandlerWrapperGenerator : IIncrementalGenerator
 
         boundParam = ("", "", "");
         return false;
+    }
+
+    /// <summary>
+    /// The names of the parameters of a route template, e.g. id, path, and page in
+    /// "/items/{id:int}/{*path}/{page=1}". A parameter can be optional, "{id?}", have a default
+    /// value, "{id=1}", constraints, "{id:int}", or be a catch-all, "{*path}" or "{**path}".
+    /// Escaped braces, "{{" and "}}", are literals.
+    /// </summary>
+    internal static IEnumerable<string> GetRouteParameterNames(string routeTemplate)
+    {
+        var i = 0;
+        while (i < routeTemplate.Length)
+        {
+            if (routeTemplate[i] != '{')
+            {
+                i++;
+                continue;
+            }
+
+            if (i + 1 < routeTemplate.Length && routeTemplate[i + 1] == '{')
+            {
+                i += 2;
+                continue;
+            }
+
+            var start = i + 1;
+            while (start < routeTemplate.Length && routeTemplate[start] == '*')
+            {
+                start++;
+            }
+
+            var end = start;
+            while (end < routeTemplate.Length && routeTemplate[end] is not (':' or '=' or '?' or '}'))
+            {
+                end++;
+            }
+
+            if (end > start)
+            {
+                yield return routeTemplate.Substring(start, end - start);
+            }
+
+            var close = routeTemplate.IndexOf('}', end);
+            if (close < 0)
+            {
+                yield break;
+            }
+
+            i = close + 1;
+        }
     }
 
     bool TryAppendBindingFromServices(SemanticModel semanticModel, StringBuilder builder,
