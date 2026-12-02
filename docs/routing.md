@@ -87,7 +87,7 @@ public class ProductsHandler : ICompositionRequestsHandler
 - An `[Http*]` attribute without a template uses the class template.
 - With more than one `[Route]` attribute, each one prefixes each method template.
 
-The combined template is the one components are composed by: in the previous snippet, a handler declaring `[HttpGet("/api/products/{id:int}")]` is composed with `ProductsHandler`. Route prefixes work the same way for contract-less composition handlers, event subscribers, and endpoint scoped view model factories. Tokens such as `[controller]` and `[action]` aren't supported.
+The combined template is the one components are composed by: in the previous snippet, a handler declaring `[HttpGet("/api/products/{id:int}")]` is composed with `ProductsHandler`. Route prefixes work the same way for contract-less composition handlers, event subscribers, and endpoint scoped view model factories. Tokens such as `[controller]` and `[action]` aren't supported: they're matched as literal text, and a warning listing the templates containing them is logged when the endpoints are built.
 
 ## Case sensitivity
 

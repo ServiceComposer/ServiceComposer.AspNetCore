@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -72,6 +73,7 @@ namespace ServiceComposer.AspNetCore
                 }
 
                 WarnAboutUnmappedRoutingAttributes(compositionMetadataRegistry, logger);
+                WarnAboutRouteTokens(compositionMetadataRegistry, logger);
 
                 MapGetComponents(
                     compositionMetadataRegistry,
@@ -155,6 +157,33 @@ namespace ServiceComposer.AspNetCore
                               "Composition routes are declared with [HttpGet], [HttpPost], [HttpPut], [HttpPatch], or [HttpDelete] attributes with a template, " +
                               "or without a template and a [Route] attribute on the class.",
                 string.Join(", ", unmappedAttributes));
+        }
+
+        // Route tokens, e.g. [controller] or [action], are replaced only for MVC controllers:
+        // in composition routes they stay literal text, so the route matches only requests containing it.
+        // "[[" and "]]" are the escaped brackets, and aren't tokens.
+        static readonly Regex RouteToken = new(@"(?<!\[)\[(?!\[)[^\[\]]+\](?!\])", RegexOptions.CultureInvariant);
+
+        static void WarnAboutRouteTokens(CompositionMetadataRegistry compositionMetadataRegistry, ILogger logger)
+        {
+            var templatesWithTokens = compositionMetadataRegistry.Components
+                .SelectMany(component => component.Value
+                    .OfType<HttpMethodAttribute>()
+                    .Select(attribute => RouteTemplates.Normalize(attribute.Template))
+                    .Where(template => template != null && RouteToken.IsMatch(template))
+                    .Select(template => $"/{template} ({component.Key.Name})"))
+                .Distinct()
+                .OrderBy(template => template, StringComparer.Ordinal)
+                .ToArray();
+
+            if (templatesWithTokens.Length == 0)
+            {
+                return;
+            }
+
+            logger.LogWarning("These composition route templates contain tokens, such as [controller] or [action], that aren't replaced: {Templates}. " +
+                              "The tokens are matched as literal text. Write the route values in the template instead.",
+                string.Join(", ", templatesWithTokens));
         }
 
         // Write support is enabled by default, so components declaring write routes while it's
