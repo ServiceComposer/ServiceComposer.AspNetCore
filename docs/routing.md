@@ -54,6 +54,8 @@ All the components declaring the same HTTP method and the same route template ar
 > [!WARNING]
 > Templates that differ in parameter names, e.g., `/product/{id}` and `/product/{productId}`, aren't composed together. They become two endpoints matching the same requests, and the requests fail with an `AmbiguousMatchException`. Components meant to be composed together must use the same template. Starting with v6.1.2, a warning listing these templates and their components is logged when the endpoints are built.
 
+Templates that differ in parameter constraints, defaults, or optional markers, e.g., `/product/{id:int}` and `/product/{id}`, aren't composed together either. They become two endpoints, and routing picks the more specific one for each request: a `GET /product/1` request runs only the components declaring `/product/{id:int}`, and a `GET /product/abc` request only the components declaring `/product/{id}`. Components meant to be composed together must use the same constraints.
+
 `POST`, `PUT`, `PATCH`, and `DELETE` routes are mapped unless write support is disabled with `options.DisableWriteSupport()`. With write support disabled, requests to write routes get a `404 Not Found`, or a `405 Method Not Allowed` if a `GET` composition handler shares the path. Starting with v6.0.0, a warning listing the write routes that aren't mapped, and the components declaring them, is logged when the endpoints are built: write support is enabled by default, so components declaring write routes while it's disabled are most likely a configuration mistake.
 
 ### Route prefixes
