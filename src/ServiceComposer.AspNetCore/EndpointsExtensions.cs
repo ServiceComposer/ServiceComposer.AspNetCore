@@ -64,6 +64,8 @@ namespace ServiceComposer.AspNetCore
                     compositionOverControllersRoutes.AddComponentsSource("post", compositionOverControllerPostComponents);
                 }
 
+                WarnAboutUnmappedRoutingAttributes(compositionMetadataRegistry, logger);
+
                 MapGetComponents(
                     compositionMetadataRegistry,
                     dataSources,
@@ -109,6 +111,33 @@ namespace ServiceComposer.AspNetCore
             });
 
             return dataSource;
+        }
+
+        // Only [HttpGet], [HttpPost], [HttpPut], [HttpPatch], and [HttpDelete] attributes with a template are mapped:
+        // without this, components declaring other routing attributes, e.g. [HttpHead] or a method [Route],
+        // silently never run for them.
+        static void WarnAboutUnmappedRoutingAttributes(CompositionMetadataRegistry compositionMetadataRegistry, ILogger logger)
+        {
+            var unmappedAttributes = compositionMetadataRegistry.Components
+                .SelectMany(componentType => ExtractMethod(componentType).GetCustomAttributes(inherit: true)
+                    .OfType<IActionHttpMethodProvider>()
+                    .Where(attribute => attribute is not (HttpGetAttribute or HttpPostAttribute or HttpPutAttribute or HttpPatchAttribute or HttpDeleteAttribute)
+                                        || ((IRouteTemplateProvider)attribute).Template == null)
+                    .Select(attribute => $"[{attribute.GetType().Name.Replace("Attribute", "")}] " +
+                                         $"{(attribute is IRouteTemplateProvider { Template: { } template } ? "/" + template.TrimStart('/') : "without a template")} " +
+                                         $"({componentType.Name})"))
+                .Distinct()
+                .OrderBy(attribute => attribute, StringComparer.Ordinal)
+                .ToArray();
+
+            if (unmappedAttributes.Length == 0)
+            {
+                return;
+            }
+
+            logger.LogWarning("These routing attributes of composition components aren't mapped, so the components never run for them: {UnmappedAttributes}. " +
+                              "Composition routes are declared with [HttpGet], [HttpPost], [HttpPut], [HttpPatch], or [HttpDelete] attributes with a template.",
+                string.Join(", ", unmappedAttributes));
         }
 
         static void MapGetComponents(CompositionMetadataRegistry compositionMetadataRegistry,
@@ -349,9 +378,10 @@ namespace ServiceComposer.AspNetCore
                     var componentsAndTemplate = method.GetCustomAttributes<TAttribute>()?
                         .Select(a =>
                         {
-                            var template = a.Template.TrimStart('/');
+                            // Attributes without a template aren't mapped, see WarnAboutUnmappedRoutingAttributes
+                            var template = a.Template?.TrimStart('/');
                             return (componentType, method, useCaseInsensitiveRouteMatching
-                                ? template.ToLowerInvariant()
+                                ? template?.ToLowerInvariant()
                                 : template);
                         })
                         .Where(c => c.Item3 != null)
