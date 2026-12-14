@@ -16,7 +16,7 @@
     
     <ItemGroup>
       <PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.16" />
-      <PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />
+      <PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="1.22.0" />
     </ItemGroup>
 
 </Project>
